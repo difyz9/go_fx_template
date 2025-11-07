@@ -1,0 +1,2643 @@
+basePath: /
+definitions:
+  handler.LoginRequest:
+    properties:
+      password:
+        example: password123
+        type: string
+      username:
+        example: user123
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  handler.LoginResponse:
+    properties:
+      token:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        type: string
+      user:
+        $ref: '#/definitions/model.User'
+    type: object
+  handler.MultipleBalancesRequest:
+    properties:
+      addresses:
+        example:
+        - '["0x..."'
+        - '"0x..."]'
+        items:
+          type: string
+        type: array
+    required:
+    - addresses
+    type: object
+  handler.RegisterRequest:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      password:
+        example: password123
+        minLength: 6
+        type: string
+      username:
+        example: user123
+        type: string
+    required:
+    - email
+    - password
+    - username
+    type: object
+  model.OrderStatus:
+    enum:
+    - 1
+    - 2
+    - 3
+    - 4
+    type: integer
+    x-enum-comments:
+      OrderStatusCanceled: 已取消
+      OrderStatusExpired: 已过期
+      OrderStatusPaid: 已支付
+      OrderStatusPending: 待支付
+    x-enum-descriptions:
+    - 待支付
+    - 已支付
+    - 已过期
+    - 已取消
+    x-enum-varnames:
+    - OrderStatusPending
+    - OrderStatusPaid
+    - OrderStatusExpired
+    - OrderStatusCanceled
+  model.Transaction:
+    properties:
+      amount:
+        type: string
+      block_number:
+        type: integer
+      confirmed_at:
+        type: string
+      created_at:
+        type: string
+      fee:
+        type: string
+      from_address:
+        type: string
+      gas_limit:
+        type: string
+      gas_price:
+        type: string
+      hash:
+        type: string
+      id:
+        type: integer
+      network:
+        type: string
+      status:
+        description: 0:pending 1:success 2:failed
+        type: integer
+      to_address:
+        type: string
+      token_address:
+        type: string
+      token_decimals:
+        type: integer
+      token_symbol:
+        type: string
+      type:
+        description: 0:transfer 1:receive
+        type: integer
+      updated_at:
+        type: string
+      user:
+        $ref: '#/definitions/model.User'
+      user_id:
+        type: integer
+      wallet:
+        $ref: '#/definitions/model.Wallet'
+      wallet_id:
+        type: integer
+    type: object
+  model.User:
+    properties:
+      avatar:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      last_login_at:
+        type: string
+      phone:
+        type: string
+      status:
+        description: 1:正常 0:禁用
+        type: integer
+      updated_at:
+        type: string
+      username:
+        type: string
+    type: object
+  model.Wallet:
+    properties:
+      address:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: integer
+      is_default:
+        type: boolean
+      name:
+        type: string
+      network:
+        type: string
+      public_key:
+        type: string
+      updated_at:
+        type: string
+      user:
+        $ref: '#/definitions/model.User'
+      user_id:
+        type: integer
+    type: object
+  models.AddWalletAddressRequest:
+    properties:
+      description:
+        example: BSC收款地址1
+        type: string
+      network:
+        example: bsc
+        type: string
+      token:
+        example: 0x1234567890abcdef1234567890abcdef12345678
+        type: string
+    required:
+    - network
+    - token
+    type: object
+  models.AddWalletAddressResponse:
+    properties:
+      description:
+        example: BSC收款地址1
+        type: string
+      id:
+        example: 1
+        type: integer
+      network:
+        example: bsc
+        type: string
+      status:
+        example: 1
+        type: integer
+      status_text:
+        example: 启用
+        type: string
+      token:
+        example: 0x1234567890abcdef1234567890abcdef12345678
+        type: string
+    type: object
+  models.BalanceResponse:
+    properties:
+      address:
+        type: string
+      balance:
+        type: string
+      network:
+        type: string
+    type: object
+  models.CheckOrderStatusResponse:
+    properties:
+      paid_at:
+        example: "2025-01-26T12:15:00Z"
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/model.OrderStatus'
+        example: 2
+      status_text:
+        example: 已支付
+        type: string
+    type: object
+  models.ClaimRedPacketRequest:
+    properties:
+      password:
+        type: string
+      user_id:
+        type: string
+      wallet_address:
+        type: string
+    required:
+    - user_id
+    - wallet_address
+    type: object
+  models.ClaimRedPacketResponse:
+    properties:
+      amount:
+        type: string
+      is_best_luck:
+        type: boolean
+      message:
+        type: string
+      remaining_count:
+        type: integer
+      success:
+        type: boolean
+      token_symbol:
+        type: string
+      transaction_hash:
+        type: string
+    type: object
+  models.CreateOrderRequest:
+    properties:
+      amount:
+        example: 10.5
+        type: number
+      network:
+        example: bsc
+        type: string
+      notify_url:
+        example: https://example.com/callback
+        type: string
+      order_id:
+        example: ORDER123456
+        type: string
+      redirect_url:
+        example: https://example.com/success
+        type: string
+      signature:
+        example: abc123def456
+        type: string
+    required:
+    - amount
+    - network
+    - notify_url
+    - order_id
+    - signature
+    type: object
+  models.CreateOrderResponse:
+    properties:
+      actual_amount:
+        example: 10.5001
+        type: number
+      amount:
+        example: 10.5
+        type: number
+      expiration_time:
+        example: 1706239200
+        type: integer
+      expired_at:
+        example: "2025-01-26T12:30:00Z"
+        type: string
+      network:
+        example: bsc
+        type: string
+      order_id:
+        example: ORDER123456
+        type: string
+      payment_url:
+        example: https://api.example.com/pay/checkout-counter/T20250126123456001
+        type: string
+      qrcode_url:
+        example: https://api.example.com/qrcode/T20250126123456001
+        type: string
+      token:
+        example: 0x1234567890abcdef1234567890abcdef12345678
+        type: string
+      trade_id:
+        example: T20250126123456001
+        type: string
+    type: object
+  models.CreateRedPacketRequest:
+    properties:
+      expire_time:
+        description: Expire time (RFC3339)
+        type: string
+      from_wallet:
+        description: Sender wallet address
+        type: string
+      group_id:
+        description: Group ID (for group red packets)
+        type: string
+      message:
+        description: Blessing message
+        type: string
+      network:
+        description: Blockchain network
+        type: string
+      packet_count:
+        description: Number of packets
+        type: integer
+      password:
+        description: Red packet password (optional)
+        type: string
+      private_key:
+        description: Encrypted private key
+        type: string
+      target_users:
+        description: Target users (for targeted red packets)
+        items:
+          type: string
+        type: array
+      token_address:
+        description: Token contract address (empty for native)
+        type: string
+      total_amount:
+        description: Total amount
+        type: string
+      type:
+        description: '"fixed", "random", "targeted"'
+        type: string
+    required:
+    - from_wallet
+    - network
+    - packet_count
+    - private_key
+    - total_amount
+    - type
+    type: object
+  models.CreateRedPacketResponse:
+    properties:
+      message:
+        type: string
+      qr_code:
+        type: string
+      redpacket_id:
+        type: string
+      share_link:
+        type: string
+      transaction_hash:
+        type: string
+    type: object
+  models.CreateWalletRequest:
+    properties:
+      name:
+        type: string
+      network:
+        type: string
+      password:
+        description: For encrypting private key
+        type: string
+      user_id:
+        type: integer
+    required:
+    - network
+    - user_id
+    type: object
+  models.CreateWalletResponse:
+    properties:
+      message:
+        type: string
+      mnemonic:
+        description: Only returned during creation
+        type: string
+      wallet:
+        $ref: '#/definitions/models.Wallet'
+    type: object
+  models.ErrorResponse:
+    properties:
+      error:
+        type: string
+      message:
+        type: string
+    type: object
+  models.EstimateGasRequest:
+    properties:
+      data:
+        type: string
+      from:
+        type: string
+      network:
+        type: string
+      to:
+        type: string
+      value:
+        type: string
+    required:
+    - from
+    - network
+    - to
+    type: object
+  models.EstimateGasResponse:
+    properties:
+      estimatedFee:
+        type: string
+      estimatedFeeUsd:
+        type: string
+      estimatedGas:
+        type: integer
+      gasPrice:
+        type: string
+      network:
+        type: string
+    type: object
+  models.GenerateMnemonicRequest:
+    properties:
+      language:
+        description: '"english", "chinese_simplified", etc. (default: "english")'
+        type: string
+      length:
+        description: '12, 15, 18, 21, 24 words (default: 12)'
+        type: integer
+    type: object
+  models.GenerateMnemonicResponse:
+    properties:
+      entropy:
+        type: string
+      language:
+        type: string
+      length:
+        type: integer
+      message:
+        type: string
+      mnemonic:
+        type: string
+      words:
+        items:
+          type: string
+        type: array
+    type: object
+  models.ImportWalletRequest:
+    properties:
+      mnemonic:
+        type: string
+      name:
+        type: string
+      network:
+        type: string
+      password:
+        type: string
+      user_id:
+        type: integer
+    required:
+    - mnemonic
+    - network
+    - user_id
+    type: object
+  models.ImportWalletResponse:
+    properties:
+      message:
+        type: string
+      wallet:
+        $ref: '#/definitions/models.Wallet'
+    type: object
+  models.OrderListResponse:
+    properties:
+      list:
+        items:
+          $ref: '#/definitions/models.QueryOrderResponse'
+        type: array
+      pagination:
+        $ref: '#/definitions/models.Pagination'
+    type: object
+  models.OrderStatisticsResponse:
+    properties:
+      expired_orders:
+        example: 5
+        type: integer
+      paid_amount:
+        example: 850.3
+        type: number
+      paid_orders:
+        example: 80
+        type: integer
+      pending_orders:
+        example: 15
+        type: integer
+      total_amount:
+        example: 1000.5
+        type: number
+      total_orders:
+        example: 100
+        type: integer
+    type: object
+  models.Pagination:
+    properties:
+      current_page:
+        example: 1
+        type: integer
+      per_page:
+        example: 10
+        type: integer
+      total:
+        example: 50
+        type: integer
+      total_page:
+        example: 5
+        type: integer
+    type: object
+  models.QueryOrderResponse:
+    properties:
+      actual_amount:
+        example: 10.5001
+        type: number
+      amount:
+        example: 10.5
+        type: number
+      block_transaction_id:
+        example: 0xabc123def456...
+        type: string
+      created_at:
+        example: "2025-01-26T12:00:00Z"
+        type: string
+      expired_at:
+        example: "2025-01-26T12:30:00Z"
+        type: string
+      network:
+        example: bsc
+        type: string
+      order_id:
+        example: ORDER123456
+        type: string
+      paid_at:
+        example: "2025-01-26T12:15:00Z"
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/model.OrderStatus'
+        example: 1
+      status_text:
+        example: 待支付
+        type: string
+      token:
+        example: 0x1234567890abcdef1234567890abcdef12345678
+        type: string
+      trade_id:
+        example: T20250126123456001
+        type: string
+    type: object
+  models.RedPacketClaimRecord:
+    properties:
+      amount:
+        type: string
+      claim_time:
+        type: string
+      is_best_luck:
+        type: boolean
+      user_id:
+        type: string
+      username:
+        type: string
+    type: object
+  models.RedPacketDetailResponse:
+    properties:
+      claim_records:
+        items:
+          $ref: '#/definitions/models.RedPacketClaimRecord'
+        type: array
+      claimed_amount:
+        type: string
+      claimed_count:
+        type: integer
+      created_time:
+        type: string
+      creator:
+        $ref: '#/definitions/models.UserInfo'
+      expire_time:
+        type: string
+      message:
+        type: string
+      packet_count:
+        type: integer
+      redpacket_id:
+        type: string
+      remaining_amount:
+        type: string
+      status:
+        type: string
+      token_info:
+        $ref: '#/definitions/models.TokenInfo'
+      total_amount:
+        type: string
+      type:
+        type: string
+    type: object
+  models.RedPacketListResponse:
+    properties:
+      limit:
+        type: integer
+      page:
+        type: integer
+      redpackets:
+        items:
+          $ref: '#/definitions/models.RedPacketSummary'
+        type: array
+      total:
+        type: integer
+    type: object
+  models.RedPacketSummary:
+    properties:
+      claimed_amount:
+        type: string
+      claimed_count:
+        type: integer
+      created_time:
+        type: string
+      expire_time:
+        type: string
+      message:
+        type: string
+      packet_count:
+        type: integer
+      redpacket_id:
+        type: string
+      status:
+        type: string
+      token_symbol:
+        type: string
+      total_amount:
+        type: string
+      type:
+        type: string
+    type: object
+  models.SendTransactionRequest:
+    properties:
+      amount:
+        type: string
+      data:
+        type: string
+      from:
+        type: string
+      gasLimit:
+        type: string
+      gasPrice:
+        type: string
+      network:
+        type: string
+      privateKey:
+        type: string
+      to:
+        type: string
+    required:
+    - amount
+    - from
+    - network
+    - privateKey
+    - to
+    type: object
+  models.SendTransactionResponse:
+    properties:
+      amount:
+        type: string
+      estimatedFee:
+        type: string
+      from:
+        type: string
+      gasLimit:
+        type: string
+      gasPrice:
+        type: string
+      message:
+        type: string
+      network:
+        type: string
+      to:
+        type: string
+      transactionHash:
+        type: string
+    type: object
+  models.TokenInfo:
+    properties:
+      address:
+        type: string
+      decimals:
+        type: integer
+      logoUrl:
+        type: string
+      name:
+        type: string
+      symbol:
+        type: string
+      totalSupply:
+        type: string
+    type: object
+  models.Transaction:
+    properties:
+      blockNumber:
+        type: integer
+      fee:
+        type: string
+      from:
+        type: string
+      hash:
+        type: string
+      network:
+        type: string
+      status:
+        type: string
+      timestamp:
+        type: string
+      to:
+        type: string
+      value:
+        type: string
+    type: object
+  models.UpdateWalletStatusRequest:
+    properties:
+      status:
+        enum:
+        - 1
+        - 2
+        example: 1
+        type: integer
+      token:
+        example: 0x1234567890abcdef1234567890abcdef12345678
+        type: string
+    required:
+    - status
+    - token
+    type: object
+  models.UserInfo:
+    properties:
+      avatar:
+        type: string
+      user_id:
+        type: string
+      username:
+        type: string
+    type: object
+  models.Wallet:
+    properties:
+      address:
+        type: string
+      balance:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      network:
+        type: string
+      publicKey:
+        type: string
+    type: object
+  models.WalletAddressItem:
+    properties:
+      balance:
+        example: 100.5
+        type: number
+      created_at:
+        example: "2025-01-26T10:00:00Z"
+        type: string
+      description:
+        example: BSC收款地址1
+        type: string
+      id:
+        example: 1
+        type: integer
+      last_check_at:
+        example: "2025-01-26T12:00:00Z"
+        type: string
+      network:
+        example: bsc
+        type: string
+      status:
+        example: 1
+        type: integer
+      status_text:
+        example: 启用
+        type: string
+      token:
+        example: 0x1234567890abcdef1234567890abcdef12345678
+        type: string
+    type: object
+  models.WalletAddressListResponse:
+    properties:
+      list:
+        items:
+          $ref: '#/definitions/models.WalletAddressItem'
+        type: array
+      pagination:
+        $ref: '#/definitions/models.Pagination'
+    type: object
+  utils.APIResponse:
+    properties:
+      code:
+        type: integer
+      data: {}
+      message:
+        type: string
+    type: object
+  utils.PaginationResponse:
+    properties:
+      data: {}
+      limit:
+        type: integer
+      page:
+        type: integer
+      total:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  utils.Response:
+    properties:
+      code:
+        type: integer
+      data: {}
+      message:
+        type: string
+    type: object
+host: localhost:8096
+info:
+  contact:
+    email: support@example.com
+    name: API Support
+    url: http://www.example.com/support
+  description: 这是一个基于fx+gorm+postgresql的加密货币钱包后端API，支持多种区块链网络的钱包管理、交易发送、红包功能和行情查询。
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Crypto Wallet Backend API
+  version: "2.0"
+paths:
+  /api/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: 用户登录获取访问令牌
+      parameters:
+      - description: 登录信息
+        in: body
+        name: login
+        required: true
+        schema:
+          $ref: '#/definitions/handler.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 登录成功
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.LoginResponse'
+              type: object
+        "400":
+          description: 参数错误
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "401":
+          description: 认证失败
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "500":
+          description: 服务器内部错误
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 用户登录
+      tags:
+      - auth
+  /api/auth/logout:
+    post:
+      consumes:
+      - application/json
+      description: 用户登出（客户端删除token即可）
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 登出成功
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 用户登出
+      tags:
+      - auth
+  /api/auth/profile:
+    get:
+      consumes:
+      - application/json
+      description: 获取当前登录用户的个人信息
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 获取成功
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.User'
+              type: object
+        "401":
+          description: 未授权
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "500":
+          description: 服务器内部错误
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 获取用户个人信息
+      tags:
+      - auth
+  /api/bsc/account/{address}:
+    get:
+      description: 查询指定BSC地址的详细账户信息，包括余额和交易数量
+      parameters:
+      - description: BSC钱包地址
+        in: path
+        name: address
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取BSC账户信息
+      tags:
+      - BSC
+  /api/bsc/balance/{address}:
+    get:
+      description: 查询指定BSC地址的BNB余额
+      parameters:
+      - description: BSC钱包地址
+        in: path
+        name: address
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取BSC账户余额
+      tags:
+      - BSC
+  /api/bsc/balances:
+    post:
+      consumes:
+      - application/json
+      description: 批量查询多个BSC地址的余额和账户信息，最多支持10个地址
+      parameters:
+      - description: 地址列表
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.MultipleBalancesRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 批量查询账户余额
+      tags:
+      - BSC
+  /api/bsc/block-number:
+    get:
+      description: 查询BSC网络当前最新区块号
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取当前区块号
+      tags:
+      - BSC
+  /api/bsc/tokens:
+    get:
+      description: 获取BSC网络上支持查询的代币列表和合约地址
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取支持的代币列表
+      tags:
+      - BSC
+  /api/bsc/tokens/{address}:
+    get:
+      description: 查询指定BSC地址的各种代币余额
+      parameters:
+      - description: BSC钱包地址
+        in: path
+        name: address
+        required: true
+        type: string
+      - default: USDT,USDC,BUSD,CAKE
+        description: 代币符号列表，用逗号分隔
+        in: query
+        name: tokens
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取代币余额
+      tags:
+      - BSC
+  /api/bsc/transaction-count/{address}:
+    get:
+      description: 查询指定BSC地址的交易计数（nonce值）
+      parameters:
+      - description: BSC钱包地址
+        in: path
+        name: address
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取交易数量
+      tags:
+      - BSC
+  /api/bsc/transaction/{hash}:
+    get:
+      description: 根据交易哈希查询交易的详细信息
+      parameters:
+      - description: 交易哈希
+        in: path
+        name: hash
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取交易详情
+      tags:
+      - BSC
+  /api/market/coin/{symbol}:
+    get:
+      description: 获取指定币种的详细信息，包括项目介绍、社交媒体等
+      parameters:
+      - description: 币种符号
+        example: BTC
+        in: path
+        name: symbol
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取币种详细信息
+      tags:
+      - Market
+  /api/market/network/status:
+    get:
+      description: 获取BSC网络的状态信息，包括最新区块、Gas价格等
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取BSC网络状态
+      tags:
+      - Market
+  /api/market/overview:
+    get:
+      description: 获取主要币种的价格信息和市场情绪分析
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取市场概览
+      tags:
+      - Market
+  /api/market/price/{symbol}:
+    get:
+      description: 获取指定交易对的实时价格信息
+      parameters:
+      - description: 交易对符号
+        example: BNBUSDT
+        in: path
+        name: symbol
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取单个币种价格
+      tags:
+      - Market
+  /api/market/prices:
+    get:
+      description: 批量获取多个交易对的实时价格信息
+      parameters:
+      - default: BNBUSDT,BTCUSDT,ETHUSDT,ADAUSDT,DOTUSDT
+        description: 交易对符号列表，用逗号分隔
+        in: query
+        name: symbols
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取多个币种价格
+      tags:
+      - Market
+  /api/market/top:
+    get:
+      description: 获取热门加密货币的价格排行榜
+      parameters:
+      - default: 10
+        description: 返回数量限制
+        in: query
+        maximum: 50
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取热门币种排行
+      tags:
+      - Market
+  /api/redpacket/{redpacket_id}:
+    get:
+      description: 获取指定红包的详细信息，包括领取记录
+      parameters:
+      - description: 红包ID
+        in: path
+        name: redpacket_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.RedPacketDetailResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: 获取红包详情
+      tags:
+      - RedPacket
+  /api/redpacket/{redpacket_id}/claim:
+    post:
+      consumes:
+      - application/json
+      description: 用户领取指定的红包
+      parameters:
+      - description: 红包ID
+        in: path
+        name: redpacket_id
+        required: true
+        type: string
+      - description: 领取红包请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.ClaimRedPacketRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.ClaimRedPacketResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: 领取红包
+      tags:
+      - RedPacket
+  /api/redpacket/create:
+    post:
+      consumes:
+      - application/json
+      description: 创建一个新的加密货币红包，支持固定金额、随机金额和定向红包
+      parameters:
+      - description: 创建红包请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.CreateRedPacketRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.CreateRedPacketResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: 创建红包
+      tags:
+      - RedPacket
+  /api/redpacket/received:
+    get:
+      description: 获取用户接收（领取）的红包列表
+      parameters:
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: 每页数量
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.RedPacketListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: 获取接收的红包列表
+      tags:
+      - RedPacket
+  /api/redpacket/sent:
+    get:
+      description: 获取用户发送的红包列表
+      parameters:
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: 每页数量
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.RedPacketListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: 获取发送的红包列表
+      tags:
+      - RedPacket
+  /api/transactions:
+    get:
+      consumes:
+      - application/json
+      description: 分页获取所有交易记录
+      parameters:
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: 每页数量
+        in: query
+        name: limit
+        type: integer
+      - description: 交易类型
+        in: query
+        name: type
+        type: string
+      - description: 交易状态
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/utils.PaginationResponse'
+              type: object
+      summary: 获取交易列表
+      tags:
+      - 交易
+    post:
+      consumes:
+      - application/json
+      description: 创建新的交易记录
+      parameters:
+      - description: 交易信息
+        in: body
+        name: transaction
+        required: true
+        schema:
+          $ref: '#/definitions/model.Transaction'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Transaction'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 创建交易
+      tags:
+      - 交易
+  /api/transactions/{id}:
+    get:
+      consumes:
+      - application/json
+      description: 根据ID获取交易详细信息
+      parameters:
+      - description: 交易ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Transaction'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 获取交易信息
+      tags:
+      - 交易
+    put:
+      consumes:
+      - application/json
+      description: 更新交易状态信息
+      parameters:
+      - description: 交易ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 交易信息
+        in: body
+        name: transaction
+        required: true
+        schema:
+          $ref: '#/definitions/model.Transaction'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 更新交易状态
+      tags:
+      - 交易
+  /api/transactions/hash/{hash}:
+    get:
+      consumes:
+      - application/json
+      description: 根据交易哈希获取交易信息
+      parameters:
+      - description: 交易哈希
+        in: path
+        name: hash
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Transaction'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 根据哈希获取交易
+      tags:
+      - 交易
+  /api/users:
+    get:
+      consumes:
+      - application/json
+      description: 分页获取用户列表
+      parameters:
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: 每页数量
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/utils.PaginationResponse'
+              type: object
+      summary: 获取用户列表
+      tags:
+      - 用户
+    post:
+      consumes:
+      - application/json
+      description: 创建新用户
+      parameters:
+      - description: 用户信息
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/model.User'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.User'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 创建用户
+      tags:
+      - 用户
+  /api/users/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: 删除指定用户
+      parameters:
+      - description: 用户ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 删除用户
+      tags:
+      - 用户
+    get:
+      consumes:
+      - application/json
+      description: 根据ID获取用户详细信息
+      parameters:
+      - description: 用户ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.User'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 获取用户信息
+      tags:
+      - 用户
+    put:
+      consumes:
+      - application/json
+      description: 更新用户详细信息
+      parameters:
+      - description: 用户ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 用户信息
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/model.User'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 更新用户信息
+      tags:
+      - 用户
+  /api/users/{user_id}/transactions:
+    get:
+      consumes:
+      - application/json
+      description: 获取指定用户的交易记录
+      parameters:
+      - description: 用户ID
+        in: path
+        name: user_id
+        required: true
+        type: integer
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: 每页数量
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/utils.PaginationResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 获取用户交易列表
+      tags:
+      - 交易
+  /api/users/{user_id}/wallets:
+    get:
+      consumes:
+      - application/json
+      description: 获取指定用户的所有钱包
+      parameters:
+      - description: 用户ID
+        in: path
+        name: user_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.Wallet'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 获取用户钱包列表
+      tags:
+      - 钱包
+  /api/users/address/{address}:
+    get:
+      consumes:
+      - application/json
+      description: 根据钱包地址获取用户信息
+      parameters:
+      - description: 钱包地址
+        in: path
+        name: address
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.User'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 根据地址获取用户
+      tags:
+      - 用户
+  /api/v1/order/check-status/{trade_id}:
+    get:
+      description: 用于前端页面轮询检查订单是否支付成功
+      parameters:
+      - description: 系统交易号
+        in: path
+        name: trade_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.CheckOrderStatusResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: 检查订单支付状态
+      tags:
+      - order
+  /api/v1/order/create:
+    post:
+      consumes:
+      - application/json
+      description: 创建一个新的支付订单。返回 trade_id, actual_amount, token 等支付信息。
+      parameters:
+      - description: 创建订单请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.CreateOrderRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.CreateOrderResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: 创建支付订单
+      tags:
+      - order
+  /api/v1/order/list:
+    get:
+      description: 分页获取订单列表
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页数量
+        in: query
+        name: page_size
+        type: integer
+      - description: 订单状态
+        in: query
+        name: status
+        type: integer
+      - description: 网络类型
+        in: query
+        name: network
+        type: string
+      - description: 订单号(模糊搜索)
+        in: query
+        name: order_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.OrderListResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: 获取订单列表
+      tags:
+      - order
+  /api/v1/order/query:
+    get:
+      consumes:
+      - application/json
+      description: 根据订单号或交易号查询订单状态
+      parameters:
+      - description: 商户订单号
+        in: query
+        name: order_id
+        type: string
+      - description: 系统交易号
+        in: query
+        name: trade_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.QueryOrderResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: 查询订单状态
+      tags:
+      - order
+  /api/v1/order/statistics:
+    get:
+      description: 获取指定时间范围和网络的订单统计数据
+      parameters:
+      - description: 开始日期
+        in: query
+        name: start_date
+        type: string
+      - description: 结束日期
+        in: query
+        name: end_date
+        type: string
+      - description: 网络类型
+        in: query
+        name: network
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.OrderStatisticsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: 获取订单统计信息
+      tags:
+      - order
+  /api/v1/system/listener-status:
+    get:
+      description: 返回区块链监听器当前运行状态和最后扫描的区块号
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: 获取区块链监听器状态
+      tags:
+      - system
+  /api/v1/system/scheduler-status:
+    get:
+      description: 返回定时任务调度器的任务列表和下次执行时间
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: 获取定时任务调度器状态
+      tags:
+      - system
+  /api/v1/wallet-management/{token}:
+    delete:
+      description: 删除指定的钱包地址
+      parameters:
+      - description: 钱包地址
+        in: path
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: 删除钱包地址
+      tags:
+      - wallet-management
+    get:
+      description: 根据钱包地址获取详细信息
+      parameters:
+      - description: 钱包地址
+        in: path
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.AddWalletAddressResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: 获取钱包详情
+      tags:
+      - wallet-management
+  /api/v1/wallet-management/add:
+    post:
+      consumes:
+      - application/json
+      description: 添加一个新的收款钱包地址
+      parameters:
+      - description: 添加地址请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.AddWalletAddressRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.AddWalletAddressResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: 添加收款地址
+      tags:
+      - wallet-management
+  /api/v1/wallet-management/available/{network}:
+    get:
+      description: 获取指定网络的可用钱包地址列表
+      parameters:
+      - description: 网络类型
+        in: path
+        name: network
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.WalletAddressListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: 获取可用钱包
+      tags:
+      - wallet-management
+  /api/v1/wallet-management/list:
+    get:
+      description: 分页获取钱包地址列表
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页数量
+        in: query
+        name: page_size
+        type: integer
+      - description: 网络类型
+        in: query
+        name: network
+        type: string
+      - description: 状态
+        in: query
+        name: status
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.WalletAddressListResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: 获取钱包地址列表
+      tags:
+      - wallet-management
+  /api/v1/wallet-management/status:
+    put:
+      consumes:
+      - application/json
+      description: 启用或禁用钱包地址
+      parameters:
+      - description: 更新状态请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.UpdateWalletStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: 更新钱包状态
+      tags:
+      - wallet-management
+  /api/wallets:
+    get:
+      consumes:
+      - application/json
+      description: 分页获取钱包列表
+      parameters:
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: 每页数量
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/utils.PaginationResponse'
+              type: object
+      summary: 获取钱包列表
+      tags:
+      - 钱包
+    post:
+      consumes:
+      - application/json
+      description: 创建新的钱包地址
+      parameters:
+      - description: 创建钱包请求
+        in: body
+        name: wallet
+        required: true
+        schema:
+          $ref: '#/definitions/models.CreateWalletRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.CreateWalletResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 创建钱包
+      tags:
+      - 钱包
+  /api/wallets/{address}/balance:
+    get:
+      description: 获取指定地址的钱包余额
+      parameters:
+      - description: 钱包地址
+        in: path
+        name: address
+        required: true
+        type: string
+      - description: 区块链网络
+        in: query
+        name: network
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.BalanceResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 获取钱包余额
+      tags:
+      - 钱包
+  /api/wallets/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: 删除指定钱包
+      parameters:
+      - description: 钱包ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 删除钱包
+      tags:
+      - 钱包
+    get:
+      consumes:
+      - application/json
+      description: 根据ID获取钱包详细信息
+      parameters:
+      - description: 钱包ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Wallet'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 获取钱包信息
+      tags:
+      - 钱包
+    put:
+      consumes:
+      - application/json
+      description: 更新钱包详细信息
+      parameters:
+      - description: 钱包ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 钱包信息
+        in: body
+        name: wallet
+        required: true
+        schema:
+          $ref: '#/definitions/model.Wallet'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 更新钱包信息
+      tags:
+      - 钱包
+  /api/wallets/{wallet_id}/transactions:
+    get:
+      consumes:
+      - application/json
+      description: 获取指定钱包的交易记录
+      parameters:
+      - description: 钱包ID
+        in: path
+        name: wallet_id
+        required: true
+        type: integer
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: 每页数量
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/utils.PaginationResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 获取钱包交易列表
+      tags:
+      - 交易
+  /api/wallets/address/{address}:
+    get:
+      consumes:
+      - application/json
+      description: 根据钱包地址获取钱包信息
+      parameters:
+      - description: 钱包地址
+        in: path
+        name: address
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Wallet'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 根据地址获取钱包
+      tags:
+      - 钱包
+  /api/wallets/address/{address}/transactions:
+    get:
+      description: 获取指定地址的交易历史记录
+      parameters:
+      - description: 钱包地址
+        in: path
+        name: address
+        required: true
+        type: string
+      - description: 区块链网络
+        in: query
+        name: network
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/models.Transaction'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 获取交易历史
+      tags:
+      - 钱包
+  /api/wallets/estimate-gas:
+    post:
+      consumes:
+      - application/json
+      description: 估算交易所需的Gas费用
+      parameters:
+      - description: 估算Gas请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.EstimateGasRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.EstimateGasResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 估算Gas费用
+      tags:
+      - 钱包
+  /api/wallets/generate-mnemonic:
+    post:
+      consumes:
+      - application/json
+      description: 生成新的BIP39助记词用于钱包创建
+      parameters:
+      - description: 生成助记词请求（可选）
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/models.GenerateMnemonicRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.GenerateMnemonicResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 生成助记词
+      tags:
+      - 钱包
+  /api/wallets/import:
+    post:
+      consumes:
+      - application/json
+      description: 通过助记词导入现有钱包
+      parameters:
+      - description: 导入钱包请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.ImportWalletRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.ImportWalletResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 导入钱包
+      tags:
+      - 钱包
+  /api/wallets/send:
+    post:
+      consumes:
+      - application/json
+      description: 发送加密货币交易
+      parameters:
+      - description: 发送交易请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.SendTransactionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.SendTransactionResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 发送交易
+      tags:
+      - 钱包
+securityDefinitions:
+  ApiKeyAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

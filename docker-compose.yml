@@ -1,0 +1,65 @@
+services:
+  wallet-postgres:
+      # 使用官方 PostgreSQL 镜像，可指定版本如 postgres:14
+      image: postgres:latest
+      container_name: postgres_app
+      # 重启策略：容器退出时总是重启
+      restart: always
+      # 环境变量配置
+      environment:
+        # 数据库用户名
+        POSTGRES_USER: postgres
+        # 数据库密码
+        POSTGRES_PASSWORD: 123456
+        # 初始数据库名称
+        POSTGRES_DB: app
+        # 时区设置
+        TZ: Asia/Shanghai
+      # 端口映射：主机端口:容器端口
+      ports:
+        - "5432:5432"
+      # 数据卷配置，实现数据持久化
+      volumes:
+        # 命名卷，存储数据库数据
+        - postgres-data:/var/lib/postgresql/data
+        # 可选：初始化脚本目录，容器启动时会执行这里的 SQL 脚本
+        # - ./init-scripts:/docker-entrypoint-initdb.d
+      # 健康检查配置
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U postgres -d crypto_wallet"]
+        interval: 10s
+        timeout: 5s
+        retries: 5
+      # 资源限制
+      deploy:
+        resources:
+          limits:
+            cpus: '1'
+            memory: 1G
+            
+  wallet-redis:
+    image: redis:7.2-alpine
+    restart: always
+    container_name: wallet-redis
+    command: redis-server --requirepass d3mhSCk0NheGhmtsha --appendonly yes
+    volumes:
+      - redis-data:/data
+    ports:
+      - '6380:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', '--no-auth-warning', '-a', 'd3mhSCk0NheGhmtsha', 'ping']
+      interval: 3s
+      timeout: 10s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+
+volumes:
+  postgres-data:
+    driver: local
+  redis-data:
+    driver: local

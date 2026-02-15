@@ -1,0 +1,124 @@
+# 应用配置文件示例
+# 复制此文件为 config.toml 并根据实际情况修改
+
+# 调试模式
+debug = false
+
+# HTTP 服务器配置
+[server]
+host = "0.0.0.0"
+port = 8080
+static_dir = "./downloads"
+static_path = "/static"
+
+# 数据库配置
+[database]
+type = "mysql"              # 支持: mysql, postgres, sqlite
+host = "127.0.0.1"
+port = 3306
+user = "root"
+password = "your_password"
+db_name = "ytb2bili"
+ssl_mode = "disable"
+timezone = "UTC"
+path = "agentic.db"         # SQLite 数据库文件路径
+table_prefix = ""
+auto_migrate = true         # 是否自动迁移数据库表结构
+
+# TikHub API 配置
+[tikhub]
+api_key = ""
+base_url = "https://api.tikhub.io"
+
+# Firebase 配置（可选）
+[firebase]
+enabled = false
+credentials_path = ""
+project_id = ""
+
+# 产品认证配置（可选）
+[product]
+enabled = false
+base_url = ""
+app_id = ""
+app_secret = ""
+timeout = 30
+cookies_decrypt_key = "default_key_please_change_it_32"
+
+# 支付配置（可选）
+[payment]
+enabled = false
+base_url = "https://api.vtranslink.com/pay"
+app_id = ""
+app_secret = ""
+plans_file = "./configs/plans.json"
+
+# Analytics 数据统计配置
+[analytics]
+enabled = true
+server_url = "https://api.vtranslink.com/analysis"
+product_name = "ytb2bili"
+debug = false
+
+# 自动更新配置
+[updater]
+enabled = true
+auto_update = false
+check_interval = 24         # 检查更新间隔（小时）
+update_url = ""
+current_version = ""
+
+# 计费配置（可选）
+[billing]
+enabled = false
+transcribe_credits_per_minute = 10
+translate_credits_per_char = 0.01
+tts_credits_per_char = 0.01
+download_credits_per_video = 50
+transcribe_cost_per_minute = 0.006
+translate_cost_per_char = 0.00001
+tts_cost_per_char = 0.00001
+download_cost_per_video = 0.01
+default_total_credits = 1000
+default_transcribe_quota = 100
+default_translate_quota = 100000
+default_tts_quota = 10000
+default_download_quota = 20
+
+# 视频处理工作流配置
+[workflow]
+download_dir = "./downloads"
+ytdlp_path = "yt-dlp"
+ffmpeg_path = "ffmpeg"
+cookies_file = ""
+proxy_url = ""
+speech_key = ""             # 微软语音服务密钥
+speech_region = ""          # 微软语音服务区域
+
+# LLM 翻译配置
+llm_translation_enabled = false
+llm_translation_batch_size = 25
+llm_translation_max_workers = 3
+llm_translation_context_size = 2
+llm_translation_source_lang = "en"
+llm_translation_target_lang = "zh-Hans"
+
+# TTS 配置
+tts_enabled = false
+
+# TTS 服务配置
+[tts]
+base_url = ""
+app_id = ""
+app_secret = ""
+
+# 腾讯云 COS 配置（可选）
+# [tencent_cos]
+# enabled = false
+# bucket_url = ""
+# secret_id = ""
+# secret_key = ""
+# region = ""
+# bucket = ""
+# sub_app_id = ""
+# cos_url = ""

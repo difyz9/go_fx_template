@@ -1,26 +1,94 @@
-# Application Configuration
-listen = ":8080"
-environment = "development"
-debug = true
-app_uri = "http://localhost:8080"
+debug = false
+
+[server]
+  host = "0.0.0.0"
+  port = 8088
+  static_dir = "./downloads"
+  static_path = "/static"
 
 [database]
-  type = "postgres"
+  type = "mysql"
   host = "127.0.0.1"
-  port = 5432
-  username = "postgres"
+  port = 3306
+  user = "root"
   password = ""
-  database = "app01"
+  db_name = "ytb2bili"
   ssl_mode = "disable"
-  timezone = "Asia/Shanghai"
+  timezone = "UTC"
+  path = "agentic.db"
+  table_prefix = ""
+  auto_migrate = true
 
-[redis]
-  host = "localhost"
-  port = 6379
-  password = ""
-  db = 0
+[tikhub]
+  api_key = ""
+  base_url = "https://api.tikhub.io"
 
-[auth]
-  jwt_secret = "your-jwt-secret-key-change-in-production"
-  jwt_expiration = 24
-  session_secret = "your-session-secret-key-change-in-production"
+[firebase]
+  credentials_path = ""
+  project_id = ""
+  enabled = false
+
+[product]
+  base_url = ""
+  app_id = ""
+  app_secret = ""
+  timeout = 30
+  enabled = false
+  cookies_decrypt_key = "default_key_please_change_it_32"
+
+[payment]
+  enabled = false
+  base_url = "https://api.vtranslink.com/pay"
+  app_id = ""
+  app_secret = ""
+  plans_file = "./configs/plans.json"
+
+[analytics]
+  enabled = true
+  server_url = "https://api.vtranslink.com/analysis"
+  product_name = "ytb2bili"
+  debug = false
+
+[updater]
+  enabled = true
+  auto_update = false
+  check_interval = 24
+  update_url = ""
+  current_version = ""
+
+[billing]
+  enabled = false
+  transcribe_credits_per_minute = 10
+  translate_credits_per_char = 0.01
+  tts_credits_per_char = 0.01
+  download_credits_per_video = 50
+  transcribe_cost_per_minute = 0.006
+  translate_cost_per_char = 0.00001
+  tts_cost_per_char = 0.00001
+  download_cost_per_video = 0.01
+  default_total_credits = 1000
+  default_transcribe_quota = 100
+  default_translate_quota = 100000
+  default_tts_quota = 10000
+  default_download_quota = 20
+
+[workflow]
+  download_dir = "./downloads"
+  ytdlp_path = "yt-dlp"
+  ffmpeg_path = "ffmpeg"
+  cookies_file = ""
+  proxy_url = ""
+  speech_key = ""
+  speech_region = ""
+  llm_translation_enabled = false
+  llm_translation_batch_size = 25
+  llm_translation_max_workers = 3
+  llm_translation_context_size = 2
+  llm_translation_source_lang = "en"
+  llm_translation_target_lang = "zh-Hans"
+  tts_enabled = false
+
+[tts]
+  base_url = ""
+  app_id = ""
+  app_secret = ""

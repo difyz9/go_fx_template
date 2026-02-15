@@ -1,57 +1,173 @@
-.PHONY: run build test clean swagger docker-up docker-down help
+.PHONY: tidy test vet run dev build build-prod build-dev clean web-install web-dev web-export build-linux-amd64 build-linux-arm64 build-all build-release
 
-# 运行项目
-run:
+# 版本号（从 git tag 获取，或使用默认值）
+VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "1.0.0")
+LDFLAGS := -ldflags "-X github.com/zolagz/ytb2bili/internal/updater.Version=$(VERSION)"
+BINARY_NAME := ytb2bili
+
+# ==============================================
+# 基础命令
+# ==============================================
+
+tidy:
+	go mod tidy
+
+test:
+	go test ./...
+
+vet:
+	go vet ./...
+
+# 开发模式运行（后端）
+dev:
+	@echo "🚀 启动后端开发服务器..."
 	go run main.go
 
-# 编译项目
-build:
-	go build -o bin/app main.go
+# ==============================================
+# 前端命令
+# ==============================================
 
-# 运行测试
-test:
-	go test -v ./...
+# 安装前端依赖
+web-install:
+	@echo "📦 安装前端依赖..."
+	cd web && npm install
 
-# 生成 Swagger 文档
-swagger:
-	swag init
+# 前端开发模式
+web-dev:
+	@echo "🌐 启动前端开发服务器..."
+	cd web && npm run dev
 
-# 格式化代码
-fmt:
-	go fmt ./...
+# 导出前端静态文件
+web-export:
+	@echo "📦 导出前端静态文件..."
+	cd web && npm run build
+	@echo "✅ 前端静态文件已导出到 web/out/"
 
-# 代码检查
-lint:
-	golangci-lint run
+# ==============================================
+# 生产构建（默认：包含前端）
+# ==============================================
 
-# 清理编译文件
+# 主构建命令：一体化构建（前端 + 后端）
+build: web-export
+	@echo "🔨 构建生产版本（包含前端）..."
+	go build $(LDFLAGS) -o $(BINARY_NAME) main.go
+	@echo "✅ 构建完成: ./$(BINARY_NAME)"
+	@echo "💡 运行方式: ./$(BINARY_NAME)"
+
+# 仅构建后端（不包含前端，用于开发）
+build-dev:
+	@echo "🔨 构建后端（开发模式）..."
+	go build $(LDFLAGS) -o $(BINARY_NAME) main.go
+	@echo "✅ 后端构建完成: ./$(BINARY_NAME)"
+
+# 生产构建（显式命名）
+build-prod: build
+
+# ==============================================
+# 清理
+# ==============================================
+
 clean:
+	@echo "🧹 清理构建产物..."
+	rm -rf web/out web/.next web/.firebase
+	rm -f $(BINARY_NAME)
 	rm -rf bin/
-	rm -rf docs/
+	@echo "✅ 清理完成"
 
-# 启动 Docker 服务
-docker-up:
-	docker-compose up -d
+# ==============================================
+# 快速启动
+# ==============================================
 
-# 停止 Docker 服务
-docker-down:
-	docker-compose down
+# 开发环境：运行后端（前端需另开终端运行 make web-dev）
+run: build-dev
+	@echo "🚀 启动后端服务..."
+	./$(BINARY_NAME)
 
-# 安装依赖
-deps:
-	go mod tidy
-	go mod download
+# ==============================================
+# 多平台构建
+# ==============================================
 
+build-linux-amd64: web-export
+	@echo "🔨 构建 Linux AMD64..."
+	GOOS=linux GOARCH=amd64 go build $(LDFLAGS) -o bin/ytb2bili-linux-amd64 main.go
+	@echo "✅ bin/ytb2bili-linux-amd64"
+
+build-linux-arm64: web-export
+	@echo "🔨 构建 Linux ARM64..."
+	GOOS=linux GOARCH=arm64 go build $(LDFLAGS) -o bin/ytb2bili-linux-arm64 main.go
+	@echo "✅ bin/ytb2bili-linux-arm64"
+
+build-darwin-amd64: web-export
+	@echo "🔨 构建 macOS AMD64..."
+	GOOS=darwin GOARCH=amd64 go build $(LDFLAGS) -o bin/ytb2bili-darwin-amd64 main.go
+	@echo "✅ bin/ytb2bili-darwin-amd64"
+
+build-darwin-arm64: web-export
+	@echo "🔨 构建 macOS ARM64 (M1/M2)..."
+	GOOS=darwin GOARCH=arm64 go build $(LDFLAGS) -o bin/ytb2bili-darwin-arm64 main.go
+	@echo "✅ bin/ytb2bili-darwin-arm64"
+
+build-windows-amd64: web-export
+	@echo "🔨 构建 Windows AMD64..."
+	GOOS=windows GOARCH=amd64 go build $(LDFLAGS) -o bin/ytb2bili-windows-amd64.exe main.go
+	@echo "✅ bin/ytb2bili-windows-amd64.exe"
+
+build-all: build-linux-amd64 build-linux-arm64 build-darwin-amd64 build-darwin-arm64 build-windows-amd64
+	@echo ""
+	@echo "✅ 所有平台构建完成 (version: $(VERSION))"
+	@echo ""
+	@ls -lh bin/
+
+# ==============================================
+# GitHub Release
+# ==============================================
+
+# 构建并创建 GitHub Release（需要 gh CLI）
+build-release: build-all
+	@echo "📦 创建 GitHub Release $(VERSION)..."
+	@gh release create $(VERSION) bin/* \
+		--title "Release $(VERSION)" \
+		--notes "Auto-generated release for version $(VERSION)" \
+		--draft
+	@echo "✅ Draft release created. Please review and publish it on GitHub."
+
+# ==============================================
 # 帮助信息
+# ==============================================
+
 help:
-	@echo "可用命令:"
-	@echo "  make run         - 运行项目"
-	@echo "  make build       - 编译项目"
-	@echo "  make test        - 运行测试"
-	@echo "  make swagger     - 生成 Swagger 文档"
-	@echo "  make fmt         - 格式化代码"
-	@echo "  make lint        - 代码检查"
-	@echo "  make clean       - 清理编译文件"
-	@echo "  make docker-up   - 启动 Docker 服务"
-	@echo "  make docker-down - 停止 Docker 服务"
-	@echo "  make deps        - 安装依赖"
+	@echo "📚 可用命令："
+	@echo ""
+	@echo "🚀 开发命令："
+	@echo "  make dev          - 启动后端开发服务器"
+	@echo "  make web-dev      - 启动前端开发服务器"
+	@echo "  make web-install  - 安装前端依赖"
+	@echo ""
+	@echo "🔨 构建命令："
+	@echo "  make build        - 构建生产版本（包含前端，默认）⭐"
+	@echo "  make build-dev    - 仅构建后端（用于开发）"
+	@echo "  make build-all    - 构建所有平台版本"
+	@echo ""
+	@echo "🧹 清理命令："
+	@echo "  make clean        - 清理构建产物"
+	@echo ""
+	@echo "🧪 测试命令："
+	@echo "  make test         - 运行测试"
+	@echo "  make vet          - 代码检查"
+	@echo "  make tidy         - 整理依赖"
+	@echo ""
+	@echo "📦 多平台构建："
+	@echo "  make build-linux-amd64    - Linux AMD64"
+	@echo "  make build-linux-arm64    - Linux ARM64"
+	@echo "  make build-darwin-amd64   - macOS AMD64"
+	@echo "  make build-darwin-arm64   - macOS ARM64 (M1/M2)"
+	@echo "  make build-windows-amd64  - Windows AMD64"
+	@echo ""
+	@echo "💡 快速开始："
+	@echo "  开发环境（前后分离）："
+	@echo "    终端1: make dev"
+	@echo "    终端2: make web-dev"
+	@echo ""
+	@echo "  生产环境（一体化）："
+	@echo "    make build"
+	@echo "    ./ytb2bili"

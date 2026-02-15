@@ -12,8 +12,8 @@ const docTemplate = `{
         "termsOfService": "http://swagger.io/terms/",
         "contact": {
             "name": "API Support",
-            "url": "http://www.example.com/support",
-            "email": "support@example.com"
+            "url": "http://www.swagger.io/support",
+            "email": "support@swagger.io"
         },
         "license": {
             "name": "Apache 2.0",
@@ -24,9 +24,9 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
-        "/api/auth/login": {
-            "post": {
-                "description": "用户登录获取访问令牌",
+        "/agent/info": {
+            "get": {
+                "description": "Get agent name and available tools",
                 "consumes": [
                     "application/json"
                 ],
@@ -34,91 +34,77 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "auth"
+                    "agent"
                 ],
-                "summary": "用户登录",
+                "summary": "Get agent information",
+                "responses": {
+                    "200": {
+                        "description": "name: string, tools: array",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/agent/run": {
+            "post": {
+                "description": "Run an AI agent query with natural language input",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "agent"
+                ],
+                "summary": "Execute natural language query",
                 "parameters": [
                     {
-                        "description": "登录信息",
-                        "name": "login",
+                        "description": "Query and context",
+                        "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/handler.LoginRequest"
+                            "$ref": "#/definitions/handler.RunRequest"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "登录成功",
+                        "description": "result: string, steps: array, metadata: object",
                         "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/handler.LoginResponse"
-                                        }
-                                    }
-                                }
-                            ]
+                            "type": "object",
+                            "additionalProperties": true
                         }
                     },
                     "400": {
-                        "description": "参数错误",
+                        "description": "error: string, detail: string",
                         "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "认证失败",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
+                            "type": "object",
+                            "additionalProperties": true
                         }
                     },
                     "500": {
-                        "description": "服务器内部错误",
+                        "description": "error: string, detail: string",
                         "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
+                            "type": "object",
+                            "additionalProperties": true
                         }
                     }
                 }
             }
         },
-        "/api/auth/logout": {
-            "post": {
-                "description": "用户登出（客户端删除token即可）",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "auth"
-                ],
-                "summary": "用户登出",
-                "responses": {
-                    "200": {
-                        "description": "登出成功",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/auth/profile": {
+        "/api/user/me": {
             "get": {
                 "security": [
                     {
-                        "ApiKeyAuth": []
+                        "BearerAuth": []
                     }
                 ],
-                "description": "获取当前登录用户的个人信息",
+                "description": "根据Firebase UID获取用户信息，如果不存在则创建",
                 "consumes": [
                     "application/json"
                 ],
@@ -126,22 +112,121 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "auth"
+                    "user"
                 ],
-                "summary": "获取用户个人信息",
+                "summary": "获取或创建用户",
                 "responses": {
                     "200": {
-                        "description": "获取成功",
+                        "description": "用户信息",
+                        "schema": {
+                            "$ref": "#/definitions/model.User"
+                        }
+                    },
+                    "401": {
+                        "description": "error: string",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "500": {
+                        "description": "error: string",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/api/user/update": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "更新当前登录用户的信息",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "更新用户信息",
+                "parameters": [
+                    {
+                        "description": "用户信息",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.UpdateUserInfoRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "更新后的用户信息",
+                        "schema": {
+                            "$ref": "#/definitions/model.User"
+                        }
+                    },
+                    "400": {
+                        "description": "error: string",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "error: string",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bili-accounts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "获取当前用户绑定的所有B站账号",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "bili-accounts"
+                ],
+                "summary": "获取B站账号列表",
+                "responses": {
+                    "200": {
+                        "description": "OK",
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/utils.APIResponse"
+                                    "$ref": "#/definitions/handler.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.User"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "additionalProperties": true
+                                            }
                                         }
                                     }
                                 }
@@ -151,109 +236,26 @@ const docTemplate = `{
                     "401": {
                         "description": "未授权",
                         "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
+                            "$ref": "#/definitions/handler.Response"
                         }
                     },
                     "500": {
-                        "description": "服务器内部错误",
+                        "description": "服务器错误",
                         "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
+                            "$ref": "#/definitions/handler.Response"
                         }
                     }
                 }
             }
         },
-        "/api/bsc/account/{address}": {
-            "get": {
-                "description": "查询指定BSC地址的详细账户信息，包括余额和交易数量",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "BSC"
-                ],
-                "summary": "获取BSC账户信息",
-                "parameters": [
+        "/api/v1/bili-accounts/{id}": {
+            "delete": {
+                "security": [
                     {
-                        "type": "string",
-                        "description": "BSC钱包地址",
-                        "name": "address",
-                        "in": "path",
-                        "required": true
+                        "BearerAuth": []
                     }
                 ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/bsc/balance/{address}": {
-            "get": {
-                "description": "查询指定BSC地址的BNB余额",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "BSC"
-                ],
-                "summary": "获取BSC账户余额",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "BSC钱包地址",
-                        "name": "address",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/bsc/balances": {
-            "post": {
-                "description": "批量查询多个BSC地址的余额和账户信息，最多支持10个地址",
+                "description": "解绑指定的B站账号",
                 "consumes": [
                     "application/json"
                 ],
@@ -261,585 +263,14 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "BSC"
+                    "bili-accounts"
                 ],
-                "summary": "批量查询账户余额",
-                "parameters": [
-                    {
-                        "description": "地址列表",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/handler.MultipleBalancesRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/bsc/block-number": {
-            "get": {
-                "description": "查询BSC网络当前最新区块号",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "BSC"
-                ],
-                "summary": "获取当前区块号",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/bsc/tokens": {
-            "get": {
-                "description": "获取BSC网络上支持查询的代币列表和合约地址",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "BSC"
-                ],
-                "summary": "获取支持的代币列表",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/bsc/tokens/{address}": {
-            "get": {
-                "description": "查询指定BSC地址的各种代币余额",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "BSC"
-                ],
-                "summary": "获取代币余额",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "BSC钱包地址",
-                        "name": "address",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "default": "USDT,USDC,BUSD,CAKE",
-                        "description": "代币符号列表，用逗号分隔",
-                        "name": "tokens",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/bsc/transaction-count/{address}": {
-            "get": {
-                "description": "查询指定BSC地址的交易计数（nonce值）",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "BSC"
-                ],
-                "summary": "获取交易数量",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "BSC钱包地址",
-                        "name": "address",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/bsc/transaction/{hash}": {
-            "get": {
-                "description": "根据交易哈希查询交易的详细信息",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "BSC"
-                ],
-                "summary": "获取交易详情",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "交易哈希",
-                        "name": "hash",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/market/coin/{symbol}": {
-            "get": {
-                "description": "获取指定币种的详细信息，包括项目介绍、社交媒体等",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Market"
-                ],
-                "summary": "获取币种详细信息",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "example": "BTC",
-                        "description": "币种符号",
-                        "name": "symbol",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/market/network/status": {
-            "get": {
-                "description": "获取BSC网络的状态信息，包括最新区块、Gas价格等",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Market"
-                ],
-                "summary": "获取BSC网络状态",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/market/overview": {
-            "get": {
-                "description": "获取主要币种的价格信息和市场情绪分析",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Market"
-                ],
-                "summary": "获取市场概览",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/market/price/{symbol}": {
-            "get": {
-                "description": "获取指定交易对的实时价格信息",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Market"
-                ],
-                "summary": "获取单个币种价格",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "example": "BNBUSDT",
-                        "description": "交易对符号",
-                        "name": "symbol",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/market/prices": {
-            "get": {
-                "description": "批量获取多个交易对的实时价格信息",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Market"
-                ],
-                "summary": "获取多个币种价格",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "BNBUSDT,BTCUSDT,ETHUSDT,ADAUSDT,DOTUSDT",
-                        "description": "交易对符号列表，用逗号分隔",
-                        "name": "symbols",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/market/top": {
-            "get": {
-                "description": "获取热门加密货币的价格排行榜",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Market"
-                ],
-                "summary": "获取热门币种排行",
-                "parameters": [
-                    {
-                        "maximum": 50,
-                        "type": "integer",
-                        "default": 10,
-                        "description": "返回数量限制",
-                        "name": "limit",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/api/redpacket/create": {
-            "post": {
-                "description": "创建一个新的加密货币红包，支持固定金额、随机金额和定向红包",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "RedPacket"
-                ],
-                "summary": "创建红包",
-                "parameters": [
-                    {
-                        "description": "创建红包请求",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/models.CreateRedPacketRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.CreateRedPacketResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/models.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/models.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/redpacket/received": {
-            "get": {
-                "description": "获取用户接收（领取）的红包列表",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "RedPacket"
-                ],
-                "summary": "获取接收的红包列表",
+                "summary": "解绑B站账号",
                 "parameters": [
                     {
                         "type": "integer",
-                        "default": 1,
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "default": 10,
-                        "description": "每页数量",
-                        "name": "limit",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.RedPacketListResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/models.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/redpacket/sent": {
-            "get": {
-                "description": "获取用户发送的红包列表",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "RedPacket"
-                ],
-                "summary": "获取发送的红包列表",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "default": 1,
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "default": 10,
-                        "description": "每页数量",
-                        "name": "limit",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.RedPacketListResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/models.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/redpacket/{redpacket_id}": {
-            "get": {
-                "description": "获取指定红包的详细信息，包括领取记录",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "RedPacket"
-                ],
-                "summary": "获取红包详情",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "红包ID",
-                        "name": "redpacket_id",
+                        "description": "账号ID",
+                        "name": "id",
                         "in": "path",
                         "required": true
                     }
@@ -848,27 +279,44 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/models.RedPacketDetailResponse"
+                            "$ref": "#/definitions/handler.Response"
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "参数错误",
                         "schema": {
-                            "$ref": "#/definitions/models.ErrorResponse"
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "未授权",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
                         }
                     },
                     "404": {
-                        "description": "Not Found",
+                        "description": "账号不存在",
                         "schema": {
-                            "$ref": "#/definitions/models.ErrorResponse"
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
                         }
                     }
                 }
             }
         },
-        "/api/redpacket/{redpacket_id}/claim": {
-            "post": {
-                "description": "用户领取指定的红包",
+        "/api/v1/bili-accounts/{id}/primary": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "将指定账号设置为主账号",
                 "consumes": [
                     "application/json"
                 ],
@@ -876,24 +324,132 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "RedPacket"
+                    "bili-accounts"
                 ],
-                "summary": "领取红包",
+                "summary": "设置主账号",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "账号ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "未授权",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "账号不存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bindings/list": {
+            "get": {
+                "description": "获取指定用户的所有已绑定账号列表",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account-bindings"
+                ],
+                "summary": "获取账号绑定列表",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "红包ID",
-                        "name": "redpacket_id",
-                        "in": "path",
+                        "description": "用户ID",
+                        "name": "user_id",
+                        "in": "query",
                         "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/handler.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/handler.BindingInfo"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
                     },
+                    "400": {
+                        "description": "参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bindings/poll": {
+            "post": {
+                "description": "轮询二维码扫描和绑定状态，用于前端实时检查绑定进度",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account-bindings"
+                ],
+                "summary": "轮询绑定状态",
+                "parameters": [
                     {
-                        "description": "领取红包请求",
+                        "description": "轮询请求",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/models.ClaimRedPacketRequest"
+                            "$ref": "#/definitions/handler.PollBindingStatusRequest"
                         }
                     }
                 ],
@@ -901,27 +457,39 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/models.ClaimRedPacketResponse"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/handler.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/handler.PollBindingStatusResponse"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "参数错误",
                         "schema": {
-                            "$ref": "#/definitions/models.ErrorResponse"
+                            "$ref": "#/definitions/handler.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "服务器错误",
                         "schema": {
-                            "$ref": "#/definitions/models.ErrorResponse"
+                            "$ref": "#/definitions/handler.Response"
                         }
                     }
                 }
             }
         },
-        "/api/transactions": {
-            "get": {
-                "description": "分页获取所有交易记录",
+        "/api/v1/bindings/qrcode": {
+            "post": {
+                "description": "为指定平台生成账号绑定二维码，用户扫码后可绑定账号",
                 "consumes": [
                     "application/json"
                 ],
@@ -929,1842 +497,489 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "交易"
+                    "account-bindings"
                 ],
-                "summary": "获取交易列表",
+                "summary": "生成账号绑定二维码",
+                "parameters": [
+                    {
+                        "description": "生成二维码请求",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.GenerateBindingQRCodeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/handler.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/handler.GenerateBindingQRCodeResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bindings/refresh": {
+            "post": {
+                "description": "刷新指定绑定的访问令牌",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account-bindings"
+                ],
+                "summary": "刷新令牌",
+                "parameters": [
+                    {
+                        "description": "刷新请求",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.RefreshTokenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bindings/{id}": {
+            "delete": {
+                "description": "解绑指定的平台账号",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account-bindings"
+                ],
+                "summary": "解绑账号",
                 "parameters": [
                     {
                         "type": "integer",
-                        "default": 1,
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
+                        "description": "绑定ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
                     },
+                    "400": {
+                        "description": "参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/cookies": {
+            "delete": {
+                "description": "删除已上传的 YouTube cookies 文件。删除后需要重新上传才能下载受限制的视频",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cookies"
+                ],
+                "summary": "删除 cookies 文件",
+                "responses": {
+                    "200": {
+                        "description": "删除成功",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/handler.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/handler.CookiesStatusData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Cookies 文件不存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "删除文件失败",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/cookies/status": {
+            "get": {
+                "description": "检查 cookies 文件是否存在，返回文件路径、大小和最后更新时间等详细信息",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cookies"
+                ],
+                "summary": "获取 cookies 文件状态",
+                "responses": {
+                    "200": {
+                        "description": "成功返回文件状态",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/handler.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/handler.CookiesStatusData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "500": {
+                        "description": "检查文件失败",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/cookies/upload": {
+            "post": {
+                "description": "上传 Netscape 格式的 cookies.txt 文件，用于 yt-dlp 下载受限制的 YouTube 视频。文件需从浏览器导出，最大支持 10MB",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cookies"
+                ],
+                "summary": "上传 YouTube cookies 文件",
+                "parameters": [
                     {
-                        "type": "integer",
-                        "default": 10,
-                        "description": "每页数量",
-                        "name": "limit",
-                        "in": "query"
+                        "type": "file",
+                        "description": "Cookies 文件 (Netscape 格式，.txt 文件)",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "上传成功",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/handler.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/handler.CookiesStatusData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
                     },
+                    "400": {
+                        "description": "参数错误：文件格式不正确、文件过大或文件格式无效",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器错误：文件写入失败",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/membership/activate": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "使用许可证密钥激活会员",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "membership"
+                ],
+                "summary": "激活许可证",
+                "parameters": [
+                    {
+                        "description": "许可证密钥",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/membership/features/{feature}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "检查用户是否可以使用指定功能",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "membership"
+                ],
+                "summary": "检查功能权限",
+                "parameters": [
                     {
                         "type": "string",
-                        "description": "交易类型",
+                        "description": "功能名称",
+                        "name": "feature",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/membership/info": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "获取当前用户的会员等级和过期时间",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "membership"
+                ],
+                "summary": "获取会员信息",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/membership/licenses": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "获取用户已激活的所有许可证",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "membership"
+                ],
+                "summary": "获取许可证列表",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/membership/quota": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "获取当前用户的配额使用情况",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "membership"
+                ],
+                "summary": "获取配额信息",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/products": {
+            "get": {
+                "description": "分页获取商品列表，支持按项目ID、类型和状态筛选。通过 projectId 参数可以筛选指定项目下的商品数组",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "商品"
+                ],
+                "summary": "获取商品列表",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "\"pay_for_bilibili\"",
+                        "description": "项目ID，用于筛选指定项目下的商品",
+                        "name": "projectId",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "coin",
+                            "vip",
+                            "combo"
+                        ],
+                        "type": "string",
+                        "description": "商品类型",
                         "name": "type",
                         "in": "query"
                     },
                     {
+                        "enum": [
+                            "active",
+                            "inactive"
+                        ],
                         "type": "string",
-                        "description": "交易状态",
-                        "name": "status",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/utils.PaginationResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            },
-            "post": {
-                "description": "创建新的交易记录",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "交易"
-                ],
-                "summary": "创建交易",
-                "parameters": [
-                    {
-                        "description": "交易信息",
-                        "name": "transaction",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/model.Transaction"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/model.Transaction"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/transactions/hash/{hash}": {
-            "get": {
-                "description": "根据交易哈希获取交易信息",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "交易"
-                ],
-                "summary": "根据哈希获取交易",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "交易哈希",
-                        "name": "hash",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/model.Transaction"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/transactions/{id}": {
-            "get": {
-                "description": "根据ID获取交易详细信息",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "交易"
-                ],
-                "summary": "获取交易信息",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "交易ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/model.Transaction"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "description": "更新交易状态信息",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "交易"
-                ],
-                "summary": "更新交易状态",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "交易ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "交易信息",
-                        "name": "transaction",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/model.Transaction"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/users": {
-            "get": {
-                "description": "分页获取用户列表",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "用户"
-                ],
-                "summary": "获取用户列表",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "default": 1,
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "default": 10,
-                        "description": "每页数量",
-                        "name": "limit",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/utils.PaginationResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            },
-            "post": {
-                "description": "创建新用户",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "用户"
-                ],
-                "summary": "创建用户",
-                "parameters": [
-                    {
-                        "description": "用户信息",
-                        "name": "user",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/model.User"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/model.User"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/users/address/{address}": {
-            "get": {
-                "description": "根据钱包地址获取用户信息",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "用户"
-                ],
-                "summary": "根据地址获取用户",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "钱包地址",
-                        "name": "address",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/model.User"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/users/{id}": {
-            "get": {
-                "description": "根据ID获取用户详细信息",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "用户"
-                ],
-                "summary": "获取用户信息",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "用户ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/model.User"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "description": "更新用户详细信息",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "用户"
-                ],
-                "summary": "更新用户信息",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "用户ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "用户信息",
-                        "name": "user",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/model.User"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "description": "删除指定用户",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "用户"
-                ],
-                "summary": "删除用户",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "用户ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/users/{user_id}/transactions": {
-            "get": {
-                "description": "获取指定用户的交易记录",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "交易"
-                ],
-                "summary": "获取用户交易列表",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "用户ID",
-                        "name": "user_id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "integer",
-                        "default": 1,
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "default": 10,
-                        "description": "每页数量",
-                        "name": "limit",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/utils.PaginationResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/users/{user_id}/wallets": {
-            "get": {
-                "description": "获取指定用户的所有钱包",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "钱包"
-                ],
-                "summary": "获取用户钱包列表",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "用户ID",
-                        "name": "user_id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/model.Wallet"
-                                            }
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/order/check-status/{trade_id}": {
-            "get": {
-                "description": "用于前端页面轮询检查订单是否支付成功",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "order"
-                ],
-                "summary": "检查订单支付状态",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "系统交易号",
-                        "name": "trade_id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.CheckOrderStatusResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/order/create": {
-            "post": {
-                "description": "创建一个新的支付订单。返回 trade_id, actual_amount, token 等支付信息。",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "order"
-                ],
-                "summary": "创建支付订单",
-                "parameters": [
-                    {
-                        "description": "创建订单请求",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/models.CreateOrderRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.CreateOrderResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/order/list": {
-            "get": {
-                "description": "分页获取订单列表",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "order"
-                ],
-                "summary": "获取订单列表",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "每页数量",
-                        "name": "page_size",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "订单状态",
-                        "name": "status",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "网络类型",
-                        "name": "network",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "订单号(模糊搜索)",
-                        "name": "order_id",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.OrderListResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/order/query": {
-            "get": {
-                "description": "根据订单号或交易号查询订单状态",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "order"
-                ],
-                "summary": "查询订单状态",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "商户订单号",
-                        "name": "order_id",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "系统交易号",
-                        "name": "trade_id",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.QueryOrderResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/order/statistics": {
-            "get": {
-                "description": "获取指定时间范围和网络的订单统计数据",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "order"
-                ],
-                "summary": "获取订单统计信息",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "开始日期",
-                        "name": "start_date",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "结束日期",
-                        "name": "end_date",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "网络类型",
-                        "name": "network",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.OrderStatisticsResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/system/listener-status": {
-            "get": {
-                "description": "返回区块链监听器当前运行状态和最后扫描的区块号",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "system"
-                ],
-                "summary": "获取区块链监听器状态",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/system/scheduler-status": {
-            "get": {
-                "description": "返回定时任务调度器的任务列表和下次执行时间",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "system"
-                ],
-                "summary": "获取定时任务调度器状态",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/wallet-management/add": {
-            "post": {
-                "description": "添加一个新的收款钱包地址",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "wallet-management"
-                ],
-                "summary": "添加收款地址",
-                "parameters": [
-                    {
-                        "description": "添加地址请求",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/models.AddWalletAddressRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.AddWalletAddressResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/wallet-management/available/{network}": {
-            "get": {
-                "description": "获取指定网络的可用钱包地址列表",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "wallet-management"
-                ],
-                "summary": "获取可用钱包",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "网络类型",
-                        "name": "network",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.WalletAddressListResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/wallet-management/list": {
-            "get": {
-                "description": "分页获取钱包地址列表",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "wallet-management"
-                ],
-                "summary": "获取钱包地址列表",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "每页数量",
-                        "name": "page_size",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "网络类型",
-                        "name": "network",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
                         "description": "状态",
                         "name": "status",
                         "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.WalletAddressListResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/wallet-management/status": {
-            "put": {
-                "description": "启用或禁用钱包地址",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "wallet-management"
-                ],
-                "summary": "更新钱包状态",
-                "parameters": [
-                    {
-                        "description": "更新状态请求",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/models.UpdateWalletStatusRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/wallet-management/{token}": {
-            "get": {
-                "description": "根据钱包地址获取详细信息",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "wallet-management"
-                ],
-                "summary": "获取钱包详情",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "钱包地址",
-                        "name": "token",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.AddWalletAddressResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "description": "删除指定的钱包地址",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "wallet-management"
-                ],
-                "summary": "删除钱包地址",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "钱包地址",
-                        "name": "token",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/utils.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/wallets": {
-            "get": {
-                "description": "分页获取钱包列表",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "钱包"
-                ],
-                "summary": "获取钱包列表",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "default": 1,
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "default": 10,
-                        "description": "每页数量",
-                        "name": "limit",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/utils.PaginationResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            },
-            "post": {
-                "description": "创建新的钱包地址",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "钱包"
-                ],
-                "summary": "创建钱包",
-                "parameters": [
-                    {
-                        "description": "创建钱包请求",
-                        "name": "wallet",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/models.CreateWalletRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/models.CreateWalletResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/wallets/address/{address}": {
-            "get": {
-                "description": "根据钱包地址获取钱包信息",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "钱包"
-                ],
-                "summary": "根据地址获取钱包",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "钱包地址",
-                        "name": "address",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/model.Wallet"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/wallets/address/{address}/transactions": {
-            "get": {
-                "description": "获取指定地址的交易历史记录",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "钱包"
-                ],
-                "summary": "获取交易历史",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "钱包地址",
-                        "name": "address",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "区块链网络",
-                        "name": "network",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/models.Transaction"
-                                            }
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/wallets/estimate-gas": {
-            "post": {
-                "description": "估算交易所需的Gas费用",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "钱包"
-                ],
-                "summary": "估算Gas费用",
-                "parameters": [
-                    {
-                        "description": "估算Gas请求",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/models.EstimateGasRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/models.EstimateGasResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/wallets/generate-mnemonic": {
-            "post": {
-                "description": "生成新的BIP39助记词用于钱包创建",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "钱包"
-                ],
-                "summary": "生成助记词",
-                "parameters": [
-                    {
-                        "description": "生成助记词请求（可选）",
-                        "name": "request",
-                        "in": "body",
-                        "schema": {
-                            "$ref": "#/definitions/models.GenerateMnemonicRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/models.GenerateMnemonicResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/wallets/import": {
-            "post": {
-                "description": "通过助记词导入现有钱包",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "钱包"
-                ],
-                "summary": "导入钱包",
-                "parameters": [
-                    {
-                        "description": "导入钱包请求",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/models.ImportWalletRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/models.ImportWalletResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/wallets/send": {
-            "post": {
-                "description": "发送加密货币交易",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "钱包"
-                ],
-                "summary": "发送交易",
-                "parameters": [
-                    {
-                        "description": "发送交易请求",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/models.SendTransactionRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/models.SendTransactionResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/wallets/{address}/balance": {
-            "get": {
-                "description": "获取指定地址的钱包余额",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "钱包"
-                ],
-                "summary": "获取钱包余额",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "钱包地址",
-                        "name": "address",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "区块链网络",
-                        "name": "network",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/models.BalanceResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/wallets/{id}": {
-            "get": {
-                "description": "根据ID获取钱包详细信息",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "钱包"
-                ],
-                "summary": "获取钱包信息",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "钱包ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/model.Wallet"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "description": "更新钱包详细信息",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "钱包"
-                ],
-                "summary": "更新钱包信息",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "钱包ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "钱包信息",
-                        "name": "wallet",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/model.Wallet"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "description": "删除指定钱包",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "钱包"
-                ],
-                "summary": "删除钱包",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "钱包ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/wallets/{wallet_id}/transactions": {
-            "get": {
-                "description": "获取指定钱包的交易记录",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "交易"
-                ],
-                "summary": "获取钱包交易列表",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "钱包ID",
-                        "name": "wallet_id",
-                        "in": "path",
-                        "required": true
                     },
                     {
                         "type": "integer",
@@ -2777,33 +992,404 @@ const docTemplate = `{
                         "type": "integer",
                         "default": 10,
                         "description": "每页数量",
-                        "name": "limit",
+                        "name": "pageSize",
                         "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "成功",
                         "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/utils.APIResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/utils.PaginationResponse"
-                                        }
-                                    }
-                                }
-                            ]
+                            "$ref": "#/definitions/handler.ProductListResponseWrapper"
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "参数错误",
                         "schema": {
-                            "$ref": "#/definitions/utils.APIResponse"
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/products/{productId}": {
+            "get": {
+                "description": "根据商品业务ID（productId，非数据库id）获取商品详细信息",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "商品"
+                ],
+                "summary": "获取商品详情",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "商品业务ID（如：prod_001）",
+                        "name": "productId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "成功",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ProductResponseWrapper"
+                        }
+                    },
+                    "400": {
+                        "description": "参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "商品不存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/upload/bilibili": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "将已下载的视频上传到B站（使用用户的主B站账号）",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "upload"
+                ],
+                "summary": "上传视频到B站",
+                "parameters": [
+                    {
+                        "description": "上传请求",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.UploadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "上传成功",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "参数错误",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "未授权",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "500": {
+                        "description": "上传失败",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/firebase/admin/users/{uid}": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new user or get existing user (Admin only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Create or update user",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User UID",
+                        "name": "uid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "User data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.CreateUserRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "user object",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "error: string",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "500": {
+                        "description": "error: string",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/firebase/auth/verify": {
+            "post": {
+                "description": "Verify a Firebase ID token and return user information",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Verify Firebase ID token",
+                "parameters": [
+                    {
+                        "description": "Firebase ID token",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "token": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "user: object, customToken: string",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "error: string",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "error: string",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/firebase/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get the authenticated user's profile",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Get current user information",
+                "responses": {
+                    "200": {
+                        "description": "user object",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "error: unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "500": {
+                        "description": "error: string",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/firebase/me/quota": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get current user's quota information",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "quota"
+                ],
+                "summary": "Get my quota",
+                "responses": {
+                    "200": {
+                        "description": "dailyQuota, monthlyQuota, boostPackQuota objects",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "error: unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "500": {
+                        "description": "error: string",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/firebase/users/{uid}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get user information by user ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Get user by UID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User UID",
+                        "name": "uid",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "user object",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "500": {
+                        "description": "error: string",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/health": {
+            "get": {
+                "description": "Check if the API service is running",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "health"
+                ],
+                "summary": "Health check",
+                "responses": {
+                    "200": {
+                        "description": "ok: true",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
                         }
                     }
                 }
@@ -2811,173 +1397,254 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "handler.LoginRequest": {
-            "type": "object",
-            "required": [
-                "password",
-                "username"
-            ],
-            "properties": {
-                "password": {
-                    "type": "string",
-                    "example": "password123"
-                },
-                "username": {
-                    "type": "string",
-                    "example": "user123"
-                }
-            }
-        },
-        "handler.LoginResponse": {
+        "handler.BindingInfo": {
             "type": "object",
             "properties": {
-                "token": {
-                    "type": "string",
-                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                },
-                "user": {
-                    "$ref": "#/definitions/model.User"
-                }
-            }
-        },
-        "handler.MultipleBalancesRequest": {
-            "type": "object",
-            "required": [
-                "addresses"
-            ],
-            "properties": {
-                "addresses": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "example": [
-                        "[\"0x...\"",
-                        "\"0x...\"]"
-                    ]
-                }
-            }
-        },
-        "handler.RegisterRequest": {
-            "type": "object",
-            "required": [
-                "email",
-                "password",
-                "username"
-            ],
-            "properties": {
-                "email": {
-                    "type": "string",
-                    "example": "user@example.com"
-                },
-                "password": {
-                    "type": "string",
-                    "minLength": 6,
-                    "example": "password123"
-                },
-                "username": {
-                    "type": "string",
-                    "example": "user123"
-                }
-            }
-        },
-        "model.OrderStatus": {
-            "type": "integer",
-            "enum": [
-                1,
-                2,
-                3,
-                4
-            ],
-            "x-enum-comments": {
-                "OrderStatusCanceled": "已取消",
-                "OrderStatusExpired": "已过期",
-                "OrderStatusPaid": "已支付",
-                "OrderStatusPending": "待支付"
-            },
-            "x-enum-descriptions": [
-                "待支付",
-                "已支付",
-                "已过期",
-                "已取消"
-            ],
-            "x-enum-varnames": [
-                "OrderStatusPending",
-                "OrderStatusPaid",
-                "OrderStatusExpired",
-                "OrderStatusCanceled"
-            ]
-        },
-        "model.Transaction": {
-            "type": "object",
-            "properties": {
-                "amount": {
+                "avatar": {
                     "type": "string"
                 },
-                "block_number": {
+                "create_time": {
                     "type": "integer"
-                },
-                "confirmed_at": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "fee": {
-                    "type": "string"
-                },
-                "from_address": {
-                    "type": "string"
-                },
-                "gas_limit": {
-                    "type": "string"
-                },
-                "gas_price": {
-                    "type": "string"
-                },
-                "hash": {
-                    "type": "string"
                 },
                 "id": {
                     "type": "integer"
                 },
-                "network": {
+                "is_active": {
+                    "type": "boolean"
+                },
+                "platform": {
+                    "type": "string"
+                },
+                "platform_uid": {
                     "type": "string"
                 },
                 "status": {
-                    "description": "0:pending 1:success 2:failed",
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "handler.CookiesStatusData": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string"
+                },
+                "file_size": {
                     "type": "integer"
                 },
-                "to_address": {
+                "has_cookies": {
+                    "type": "boolean"
+                },
+                "update_time": {
+                    "type": "string"
+                }
+            }
+        },
+        "handler.CreateUserRequest": {
+            "type": "object",
+            "required": [
+                "email",
+                "uid"
+            ],
+            "properties": {
+                "email": {
                     "type": "string"
                 },
-                "token_address": {
+                "name": {
                     "type": "string"
                 },
-                "token_decimals": {
-                    "type": "integer"
-                },
-                "token_symbol": {
+                "photoUrl": {
                     "type": "string"
                 },
-                "type": {
-                    "description": "0:transfer 1:receive",
-                    "type": "integer"
-                },
-                "updated_at": {
+                "uid": {
                     "type": "string"
+                }
+            }
+        },
+        "handler.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer",
+                    "example": 500
                 },
-                "user": {
-                    "$ref": "#/definitions/model.User"
+                "message": {
+                    "type": "string",
+                    "example": "错误信息"
+                }
+            }
+        },
+        "handler.GenerateBindingQRCodeRequest": {
+            "type": "object",
+            "required": [
+                "platform",
+                "user_id"
+            ],
+            "properties": {
+                "platform": {
+                    "description": "平台: bilibili, douyin, kuaishou",
+                    "type": "string"
                 },
                 "user_id": {
+                    "description": "Firebase用户ID",
+                    "type": "string"
+                }
+            }
+        },
+        "handler.GenerateBindingQRCodeResponse": {
+            "type": "object",
+            "properties": {
+                "expires_in": {
+                    "description": "过期时间（秒）",
                     "type": "integer"
                 },
-                "wallet": {
-                    "$ref": "#/definitions/model.Wallet"
+                "qr_code": {
+                    "description": "二维码URL",
+                    "type": "string"
                 },
-                "wallet_id": {
+                "qr_code_key": {
+                    "description": "二维码密钥",
+                    "type": "string"
+                }
+            }
+        },
+        "handler.PollBindingStatusRequest": {
+            "type": "object",
+            "required": [
+                "qr_code_key"
+            ],
+            "properties": {
+                "qr_code_key": {
+                    "type": "string"
+                }
+            }
+        },
+        "handler.PollBindingStatusResponse": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "description": "平台头像",
+                    "type": "string"
+                },
+                "platform": {
+                    "description": "平台",
+                    "type": "string"
+                },
+                "platform_uid": {
+                    "description": "平台用户ID",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "pending, bound, expired",
+                    "type": "string"
+                },
+                "username": {
+                    "description": "平台用户名",
+                    "type": "string"
+                }
+            }
+        },
+        "handler.ProductListResponseWrapper": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "data": {
+                    "$ref": "#/definitions/services.ProductListResponse"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "success"
+                }
+            }
+        },
+        "handler.ProductResponseWrapper": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "data": {
+                    "$ref": "#/definitions/services.Product"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "success"
+                }
+            }
+        },
+        "handler.RefreshTokenRequest": {
+            "type": "object",
+            "required": [
+                "binding_id"
+            ],
+            "properties": {
+                "binding_id": {
                     "type": "integer"
+                }
+            }
+        },
+        "handler.Response": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "HTTP 状态码",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "响应数据"
+                },
+                "message": {
+                    "description": "响应消息",
+                    "type": "string"
+                }
+            }
+        },
+        "handler.RunRequest": {
+            "type": "object",
+            "required": [
+                "query"
+            ],
+            "properties": {
+                "context": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "query": {
+                    "type": "string"
+                }
+            }
+        },
+        "handler.UpdateUserInfoRequest": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "handler.UploadRequest": {
+            "type": "object",
+            "required": [
+                "video_path"
+            ],
+            "properties": {
+                "video_path": {
+                    "description": "视频文件路径",
+                    "type": "string"
+                },
+                "video_url": {
+                    "description": "原视频URL（可选）",
+                    "type": "string"
                 }
             }
         },
@@ -2985,1062 +1652,127 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "avatar": {
+                    "description": "头像URL",
                     "type": "string"
                 },
                 "created_at": {
                     "type": "string"
                 },
                 "email": {
+                    "description": "邮箱（可选）",
+                    "type": "string"
+                },
+                "firebase_uid": {
+                    "description": "Firebase UID（主要认证方式）",
                     "type": "string"
                 },
                 "id": {
                     "type": "integer"
                 },
                 "last_login_at": {
+                    "description": "最后登录时间",
                     "type": "string"
                 },
-                "phone": {
+                "role": {
+                    "description": "用户角色: admin/user",
                     "type": "string"
                 },
                 "status": {
-                    "description": "1:正常 0:禁用",
+                    "description": "状态: 1-启用 0-禁用",
                     "type": "integer"
                 },
                 "updated_at": {
                     "type": "string"
                 },
                 "username": {
+                    "description": "用户名",
                     "type": "string"
                 }
             }
         },
-        "model.Wallet": {
+        "services.Product": {
             "type": "object",
             "properties": {
-                "address": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
+                "bonusCoin": {
                     "type": "integer"
                 },
-                "is_default": {
-                    "type": "boolean"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "network": {
-                    "type": "string"
-                },
-                "public_key": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "user": {
-                    "$ref": "#/definitions/model.User"
-                },
-                "user_id": {
+                "coinAmount": {
                     "type": "integer"
-                }
-            }
-        },
-        "models.AddWalletAddressRequest": {
-            "type": "object",
-            "required": [
-                "network",
-                "token"
-            ],
-            "properties": {
-                "description": {
-                    "type": "string",
-                    "example": "BSC收款地址1"
-                },
-                "network": {
-                    "type": "string",
-                    "example": "bsc"
-                },
-                "token": {
-                    "type": "string",
-                    "example": "0x1234567890abcdef1234567890abcdef12345678"
-                }
-            }
-        },
-        "models.AddWalletAddressResponse": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string",
-                    "example": "BSC收款地址1"
-                },
-                "id": {
-                    "type": "integer",
-                    "example": 1
-                },
-                "network": {
-                    "type": "string",
-                    "example": "bsc"
-                },
-                "status": {
-                    "type": "integer",
-                    "example": 1
-                },
-                "status_text": {
-                    "type": "string",
-                    "example": "启用"
-                },
-                "token": {
-                    "type": "string",
-                    "example": "0x1234567890abcdef1234567890abcdef12345678"
-                }
-            }
-        },
-        "models.BalanceResponse": {
-            "type": "object",
-            "properties": {
-                "address": {
-                    "type": "string"
-                },
-                "balance": {
-                    "type": "string"
-                },
-                "network": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.CheckOrderStatusResponse": {
-            "type": "object",
-            "properties": {
-                "paid_at": {
-                    "type": "string",
-                    "example": "2025-01-26T12:15:00Z"
-                },
-                "status": {
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/model.OrderStatus"
-                        }
-                    ],
-                    "example": 2
-                },
-                "status_text": {
-                    "type": "string",
-                    "example": "已支付"
-                }
-            }
-        },
-        "models.ClaimRedPacketRequest": {
-            "type": "object",
-            "required": [
-                "user_id",
-                "wallet_address"
-            ],
-            "properties": {
-                "password": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "string"
-                },
-                "wallet_address": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.ClaimRedPacketResponse": {
-            "type": "object",
-            "properties": {
-                "amount": {
-                    "type": "string"
-                },
-                "is_best_luck": {
-                    "type": "boolean"
-                },
-                "message": {
-                    "type": "string"
-                },
-                "remaining_count": {
-                    "type": "integer"
-                },
-                "success": {
-                    "type": "boolean"
-                },
-                "token_symbol": {
-                    "type": "string"
-                },
-                "transaction_hash": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.CreateOrderRequest": {
-            "type": "object",
-            "required": [
-                "amount",
-                "network",
-                "notify_url",
-                "order_id",
-                "signature"
-            ],
-            "properties": {
-                "amount": {
-                    "type": "number",
-                    "example": 10.5
-                },
-                "network": {
-                    "type": "string",
-                    "example": "bsc"
-                },
-                "notify_url": {
-                    "type": "string",
-                    "example": "https://example.com/callback"
-                },
-                "order_id": {
-                    "type": "string",
-                    "example": "ORDER123456"
-                },
-                "redirect_url": {
-                    "type": "string",
-                    "example": "https://example.com/success"
-                },
-                "signature": {
-                    "type": "string",
-                    "example": "abc123def456"
-                }
-            }
-        },
-        "models.CreateOrderResponse": {
-            "type": "object",
-            "properties": {
-                "actual_amount": {
-                    "type": "number",
-                    "example": 10.5001
-                },
-                "amount": {
-                    "type": "number",
-                    "example": 10.5
-                },
-                "expiration_time": {
-                    "type": "integer",
-                    "example": 1706239200
-                },
-                "expired_at": {
-                    "type": "string",
-                    "example": "2025-01-26T12:30:00Z"
-                },
-                "network": {
-                    "type": "string",
-                    "example": "bsc"
-                },
-                "order_id": {
-                    "type": "string",
-                    "example": "ORDER123456"
-                },
-                "payment_url": {
-                    "type": "string",
-                    "example": "https://api.example.com/pay/checkout-counter/T20250126123456001"
-                },
-                "qrcode_url": {
-                    "type": "string",
-                    "example": "https://api.example.com/qrcode/T20250126123456001"
-                },
-                "token": {
-                    "type": "string",
-                    "example": "0x1234567890abcdef1234567890abcdef12345678"
-                },
-                "trade_id": {
-                    "type": "string",
-                    "example": "T20250126123456001"
-                }
-            }
-        },
-        "models.CreateRedPacketRequest": {
-            "type": "object",
-            "required": [
-                "from_wallet",
-                "network",
-                "packet_count",
-                "private_key",
-                "total_amount",
-                "type"
-            ],
-            "properties": {
-                "expire_time": {
-                    "description": "Expire time (RFC3339)",
-                    "type": "string"
-                },
-                "from_wallet": {
-                    "description": "Sender wallet address",
-                    "type": "string"
-                },
-                "group_id": {
-                    "description": "Group ID (for group red packets)",
-                    "type": "string"
-                },
-                "message": {
-                    "description": "Blessing message",
-                    "type": "string"
-                },
-                "network": {
-                    "description": "Blockchain network",
-                    "type": "string"
-                },
-                "packet_count": {
-                    "description": "Number of packets",
-                    "type": "integer"
-                },
-                "password": {
-                    "description": "Red packet password (optional)",
-                    "type": "string"
-                },
-                "private_key": {
-                    "description": "Encrypted private key",
-                    "type": "string"
-                },
-                "target_users": {
-                    "description": "Target users (for targeted red packets)",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "token_address": {
-                    "description": "Token contract address (empty for native)",
-                    "type": "string"
-                },
-                "total_amount": {
-                    "description": "Total amount",
-                    "type": "string"
-                },
-                "type": {
-                    "description": "\"fixed\", \"random\", \"targeted\"",
-                    "type": "string"
-                }
-            }
-        },
-        "models.CreateRedPacketResponse": {
-            "type": "object",
-            "properties": {
-                "message": {
-                    "type": "string"
-                },
-                "qr_code": {
-                    "type": "string"
-                },
-                "redpacket_id": {
-                    "type": "string"
-                },
-                "share_link": {
-                    "type": "string"
-                },
-                "transaction_hash": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.CreateWalletRequest": {
-            "type": "object",
-            "required": [
-                "network",
-                "user_id"
-            ],
-            "properties": {
-                "name": {
-                    "type": "string"
-                },
-                "network": {
-                    "type": "string"
-                },
-                "password": {
-                    "description": "For encrypting private key",
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "integer"
-                }
-            }
-        },
-        "models.CreateWalletResponse": {
-            "type": "object",
-            "properties": {
-                "message": {
-                    "type": "string"
-                },
-                "mnemonic": {
-                    "description": "Only returned during creation",
-                    "type": "string"
-                },
-                "wallet": {
-                    "$ref": "#/definitions/models.Wallet"
-                }
-            }
-        },
-        "models.ErrorResponse": {
-            "type": "object",
-            "properties": {
-                "error": {
-                    "type": "string"
-                },
-                "message": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.EstimateGasRequest": {
-            "type": "object",
-            "required": [
-                "from",
-                "network",
-                "to"
-            ],
-            "properties": {
-                "data": {
-                    "type": "string"
-                },
-                "from": {
-                    "type": "string"
-                },
-                "network": {
-                    "type": "string"
-                },
-                "to": {
-                    "type": "string"
-                },
-                "value": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.EstimateGasResponse": {
-            "type": "object",
-            "properties": {
-                "estimatedFee": {
-                    "type": "string"
-                },
-                "estimatedFeeUsd": {
-                    "type": "string"
-                },
-                "estimatedGas": {
-                    "type": "integer"
-                },
-                "gasPrice": {
-                    "type": "string"
-                },
-                "network": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.GenerateMnemonicRequest": {
-            "type": "object",
-            "properties": {
-                "language": {
-                    "description": "\"english\", \"chinese_simplified\", etc. (default: \"english\")",
-                    "type": "string"
-                },
-                "length": {
-                    "description": "12, 15, 18, 21, 24 words (default: 12)",
-                    "type": "integer"
-                }
-            }
-        },
-        "models.GenerateMnemonicResponse": {
-            "type": "object",
-            "properties": {
-                "entropy": {
-                    "type": "string"
-                },
-                "language": {
-                    "type": "string"
-                },
-                "length": {
-                    "type": "integer"
-                },
-                "message": {
-                    "type": "string"
-                },
-                "mnemonic": {
-                    "type": "string"
-                },
-                "words": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                }
-            }
-        },
-        "models.ImportWalletRequest": {
-            "type": "object",
-            "required": [
-                "mnemonic",
-                "network",
-                "user_id"
-            ],
-            "properties": {
-                "mnemonic": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "network": {
-                    "type": "string"
-                },
-                "password": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "integer"
-                }
-            }
-        },
-        "models.ImportWalletResponse": {
-            "type": "object",
-            "properties": {
-                "message": {
-                    "type": "string"
-                },
-                "wallet": {
-                    "$ref": "#/definitions/models.Wallet"
-                }
-            }
-        },
-        "models.OrderListResponse": {
-            "type": "object",
-            "properties": {
-                "list": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/models.QueryOrderResponse"
-                    }
-                },
-                "pagination": {
-                    "$ref": "#/definitions/models.Pagination"
-                }
-            }
-        },
-        "models.OrderStatisticsResponse": {
-            "type": "object",
-            "properties": {
-                "expired_orders": {
-                    "type": "integer",
-                    "example": 5
-                },
-                "paid_amount": {
-                    "type": "number",
-                    "example": 850.3
-                },
-                "paid_orders": {
-                    "type": "integer",
-                    "example": 80
-                },
-                "pending_orders": {
-                    "type": "integer",
-                    "example": 15
-                },
-                "total_amount": {
-                    "type": "number",
-                    "example": 1000.5
-                },
-                "total_orders": {
-                    "type": "integer",
-                    "example": 100
-                }
-            }
-        },
-        "models.Pagination": {
-            "type": "object",
-            "properties": {
-                "current_page": {
-                    "type": "integer",
-                    "example": 1
-                },
-                "per_page": {
-                    "type": "integer",
-                    "example": 10
-                },
-                "total": {
-                    "type": "integer",
-                    "example": 50
-                },
-                "total_page": {
-                    "type": "integer",
-                    "example": 5
-                }
-            }
-        },
-        "models.QueryOrderResponse": {
-            "type": "object",
-            "properties": {
-                "actual_amount": {
-                    "type": "number",
-                    "example": 10.5001
-                },
-                "amount": {
-                    "type": "number",
-                    "example": 10.5
-                },
-                "block_transaction_id": {
-                    "type": "string",
-                    "example": "0xabc123def456..."
-                },
-                "created_at": {
-                    "type": "string",
-                    "example": "2025-01-26T12:00:00Z"
-                },
-                "expired_at": {
-                    "type": "string",
-                    "example": "2025-01-26T12:30:00Z"
-                },
-                "network": {
-                    "type": "string",
-                    "example": "bsc"
-                },
-                "order_id": {
-                    "type": "string",
-                    "example": "ORDER123456"
-                },
-                "paid_at": {
-                    "type": "string",
-                    "example": "2025-01-26T12:15:00Z"
-                },
-                "status": {
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/model.OrderStatus"
-                        }
-                    ],
-                    "example": 1
-                },
-                "status_text": {
-                    "type": "string",
-                    "example": "待支付"
-                },
-                "token": {
-                    "type": "string",
-                    "example": "0x1234567890abcdef1234567890abcdef12345678"
-                },
-                "trade_id": {
-                    "type": "string",
-                    "example": "T20250126123456001"
-                }
-            }
-        },
-        "models.RedPacketClaimRecord": {
-            "type": "object",
-            "properties": {
-                "amount": {
-                    "type": "string"
-                },
-                "claim_time": {
-                    "type": "string"
-                },
-                "is_best_luck": {
-                    "type": "boolean"
-                },
-                "user_id": {
-                    "type": "string"
-                },
-                "username": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.RedPacketDetailResponse": {
-            "type": "object",
-            "properties": {
-                "claim_records": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/models.RedPacketClaimRecord"
-                    }
-                },
-                "claimed_amount": {
-                    "type": "string"
-                },
-                "claimed_count": {
-                    "type": "integer"
-                },
-                "created_time": {
-                    "type": "string"
-                },
-                "creator": {
-                    "$ref": "#/definitions/models.UserInfo"
-                },
-                "expire_time": {
-                    "type": "string"
-                },
-                "message": {
-                    "type": "string"
-                },
-                "packet_count": {
-                    "type": "integer"
-                },
-                "redpacket_id": {
-                    "type": "string"
-                },
-                "remaining_amount": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "token_info": {
-                    "$ref": "#/definitions/models.TokenInfo"
-                },
-                "total_amount": {
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.RedPacketListResponse": {
-            "type": "object",
-            "properties": {
-                "limit": {
-                    "type": "integer"
-                },
-                "page": {
-                    "type": "integer"
-                },
-                "redpackets": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/models.RedPacketSummary"
-                    }
-                },
-                "total": {
-                    "type": "integer"
-                }
-            }
-        },
-        "models.RedPacketSummary": {
-            "type": "object",
-            "properties": {
-                "claimed_amount": {
-                    "type": "string"
-                },
-                "claimed_count": {
-                    "type": "integer"
-                },
-                "created_time": {
-                    "type": "string"
-                },
-                "expire_time": {
-                    "type": "string"
-                },
-                "message": {
-                    "type": "string"
-                },
-                "packet_count": {
-                    "type": "integer"
-                },
-                "redpacket_id": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "token_symbol": {
-                    "type": "string"
-                },
-                "total_amount": {
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.SendTransactionRequest": {
-            "type": "object",
-            "required": [
-                "amount",
-                "from",
-                "network",
-                "privateKey",
-                "to"
-            ],
-            "properties": {
-                "amount": {
-                    "type": "string"
-                },
-                "data": {
-                    "type": "string"
-                },
-                "from": {
-                    "type": "string"
-                },
-                "gasLimit": {
-                    "type": "string"
-                },
-                "gasPrice": {
-                    "type": "string"
-                },
-                "network": {
-                    "type": "string"
-                },
-                "privateKey": {
-                    "type": "string"
-                },
-                "to": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.SendTransactionResponse": {
-            "type": "object",
-            "properties": {
-                "amount": {
-                    "type": "string"
-                },
-                "estimatedFee": {
-                    "type": "string"
-                },
-                "from": {
-                    "type": "string"
-                },
-                "gasLimit": {
-                    "type": "string"
-                },
-                "gasPrice": {
-                    "type": "string"
-                },
-                "message": {
-                    "type": "string"
-                },
-                "network": {
-                    "type": "string"
-                },
-                "to": {
-                    "type": "string"
-                },
-                "transactionHash": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.TokenInfo": {
-            "type": "object",
-            "properties": {
-                "address": {
-                    "type": "string"
-                },
-                "decimals": {
-                    "type": "integer"
-                },
-                "logoUrl": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "symbol": {
-                    "type": "string"
-                },
-                "totalSupply": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.Transaction": {
-            "type": "object",
-            "properties": {
-                "blockNumber": {
-                    "type": "integer"
-                },
-                "fee": {
-                    "type": "string"
-                },
-                "from": {
-                    "type": "string"
-                },
-                "hash": {
-                    "type": "string"
-                },
-                "network": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "timestamp": {
-                    "type": "string"
-                },
-                "to": {
-                    "type": "string"
-                },
-                "value": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.UpdateWalletStatusRequest": {
-            "type": "object",
-            "required": [
-                "status",
-                "token"
-            ],
-            "properties": {
-                "status": {
-                    "type": "integer",
-                    "enum": [
-                        1,
-                        2
-                    ],
-                    "example": 1
-                },
-                "token": {
-                    "type": "string",
-                    "example": "0x1234567890abcdef1234567890abcdef12345678"
-                }
-            }
-        },
-        "models.UserInfo": {
-            "type": "object",
-            "properties": {
-                "avatar": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "string"
-                },
-                "username": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.Wallet": {
-            "type": "object",
-            "properties": {
-                "address": {
-                    "type": "string"
-                },
-                "balance": {
-                    "type": "string"
                 },
                 "createdAt": {
                     "type": "string"
                 },
-                "id": {
-                    "type": "string"
-                },
-                "network": {
-                    "type": "string"
-                },
-                "publicKey": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.WalletAddressItem": {
-            "type": "object",
-            "properties": {
-                "balance": {
-                    "type": "number",
-                    "example": 100.5
-                },
-                "created_at": {
-                    "type": "string",
-                    "example": "2025-01-26T10:00:00Z"
-                },
                 "description": {
-                    "type": "string",
-                    "example": "BSC收款地址1"
+                    "type": "string"
+                },
+                "icon": {
+                    "type": "string"
                 },
                 "id": {
-                    "type": "integer",
-                    "example": 1
+                    "type": "integer"
                 },
-                "last_check_at": {
-                    "type": "string",
-                    "example": "2025-01-26T12:00:00Z"
+                "name": {
+                    "type": "string"
                 },
-                "network": {
-                    "type": "string",
-                    "example": "bsc"
+                "originalPrice": {
+                    "type": "number"
+                },
+                "price": {
+                    "type": "number"
+                },
+                "productId": {
+                    "type": "string"
+                },
+                "projectId": {
+                    "type": "string"
+                },
+                "sales": {
+                    "description": "销量",
+                    "type": "integer"
+                },
+                "sort": {
+                    "type": "integer"
                 },
                 "status": {
-                    "type": "integer",
-                    "example": 1
+                    "description": "active/inactive",
+                    "type": "string"
                 },
-                "status_text": {
-                    "type": "string",
-                    "example": "启用"
+                "type": {
+                    "description": "coin/vip/combo",
+                    "type": "string"
                 },
-                "token": {
-                    "type": "string",
-                    "example": "0x1234567890abcdef1234567890abcdef12345678"
+                "updatedAt": {
+                    "type": "string"
+                },
+                "vipDays": {
+                    "type": "integer"
                 }
             }
         },
-        "models.WalletAddressListResponse": {
+        "services.ProductListResponse": {
             "type": "object",
             "properties": {
                 "list": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/models.WalletAddressItem"
+                        "$ref": "#/definitions/services.Product"
                     }
-                },
-                "pagination": {
-                    "$ref": "#/definitions/models.Pagination"
-                }
-            }
-        },
-        "utils.APIResponse": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "type": "integer"
-                },
-                "data": {},
-                "message": {
-                    "type": "string"
-                }
-            }
-        },
-        "utils.PaginationResponse": {
-            "type": "object",
-            "properties": {
-                "data": {},
-                "limit": {
-                    "type": "integer"
                 },
                 "page": {
                     "type": "integer"
                 },
+                "pageSize": {
+                    "type": "integer"
+                },
                 "total": {
                     "type": "integer"
-                },
-                "total_pages": {
-                    "type": "integer"
-                }
-            }
-        },
-        "utils.Response": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "type": "integer"
-                },
-                "data": {},
-                "message": {
-                    "type": "string"
                 }
             }
         }
     },
     "securityDefinitions": {
-        "ApiKeyAuth": {
+        "BearerAuth": {
+            "description": "Type \"Bearer\" followed by a space and JWT token.",
             "type": "apiKey",
             "name": "Authorization",
             "in": "header"
@@ -4050,12 +1782,12 @@ const docTemplate = `{
 
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
-	Version:          "2.0",
-	Host:             "localhost:8096",
-	BasePath:         "/",
+	Version:          "1.0",
+	Host:             "43.160.253.168:5688",
+	BasePath:         "/api",
 	Schemes:          []string{},
-	Title:            "Crypto Wallet Backend API",
-	Description:      "这是一个基于fx+gorm+postgresql的加密货币钱包后端API，支持多种区块链网络的钱包管理、交易发送、红包功能和行情查询。",
+	Title:            "YouTube to Bilibili API",
+	Description:      "API for downloading YouTube videos and uploading to Bilibili with AI-powered processing",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

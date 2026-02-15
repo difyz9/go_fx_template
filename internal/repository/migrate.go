@@ -1,9 +1,9 @@
-package store
+package repository
 
 import (
 	"fmt"
 
-	"github.com/zolagz/ytb2bili/internal/store/model"
+	"github.com/zolagz/ytb2bili/internal/repository/model"
 	"gorm.io/gorm"
 )
 

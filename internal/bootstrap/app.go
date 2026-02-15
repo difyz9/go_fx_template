@@ -13,7 +13,7 @@ import (
 	"github.com/zolagz/ytb2bili/internal/handler"
 	"github.com/zolagz/ytb2bili/internal/server"
 	"github.com/zolagz/ytb2bili/internal/services"
-	"github.com/zolagz/ytb2bili/internal/store"
+	"github.com/zolagz/ytb2bili/internal/repository"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 )
@@ -46,7 +46,7 @@ func NewApp() *fx.App {
 		}),
 
 		//analytics.Module,               // Analytics 数据统计模块
-		store.Module,
+		repository.Module,
 		services.Module,                // 业务服务模块（支付等）
 		handler.Module,                 // ← 先注册路由
 		server.Module,                  // ← 后启动服务器

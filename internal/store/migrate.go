@@ -3,7 +3,7 @@ package store
 import (
 	"fmt"
 
-	"github.com/zolagz/ytb2bili/pkg/store/model"
+	"github.com/zolagz/ytb2bili/internal/store/model"
 	"gorm.io/gorm"
 )
 
